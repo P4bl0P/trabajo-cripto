@@ -29,9 +29,6 @@
   celda/.style={draw=black!60, minimum size=6.2mm, inner sep=0pt, font=\scriptsize},
 }
 
-% Marca para el contenido que falta por escribir
-\newcommand{\pendiente}[1]{\textcolor{black!50}{\textit{Pendiente: #1}}}
-
 \begin{document}
 
 \begin{frame}
@@ -41,15 +38,14 @@
 % -------------------------------------------------------------------------
 \begin{frame}{Índice}
   \begin{enumerate}
-    \item Motivación
-    \item El problema
-    \item El esquema MIE-BX / MIE-MA
-    \item Demostración en directo
-    \item Resultados
-    \item Análisis crítico
-    \item Conclusiones y problemas abiertos
+    \item Motivación \hfill \textcolor{black!60}{Pablo}
+    \item El problema \hfill \textcolor{black!60}{Pablo}
+    \item El esquema MIE-BX / MIE-MA \hfill \textcolor{black!60}{Alejandro}
+    \item Demostración en directo \hfill \textcolor{black!60}{Pablo}
+    \item Resultados \hfill \textcolor{black!60}{Pablo}
+    \item Análisis crítico \hfill \textcolor{black!60}{Alejandro}
+    \item Conclusiones y problemas abiertos \hfill \textcolor{black!60}{Pablo}
   \end{enumerate}
-  \pendiente{reparto de bloques entre ponentes.}
 \end{frame}
 
 % =========================================================================
@@ -340,15 +336,56 @@
 % =========================================================================
 \section{Análisis crítico}
 
-\begin{frame}{Análisis crítico}
-  \pendiente{limitaciones del esquema y de la evaluación del paper.}
+\begin{frame}{Crítica 1: el test diferencial depende del marco aleatorio}
+  \small
+  \begin{itemize}
+    \item El paper obtiene NPCR y UACI ideales, pero cada cifrado lleva un \alert{marco aleatorio nuevo}: dos textos cifrados de la misma imagen ya difieren por completo.
+    \item Para medir \alert{solo la difusión}, fijamos el marco (misma semilla) y cambiamos 1 bit de $\mathbf{P}$:
+  \end{itemize}
+  \centering
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Marco fijo & NPCR & UACI \\ \midrule
+    MIE-MA & 100\,\% & \alert{19,7\,\%} \\
+    MIE-BX & \alert{49,9\,\%} & \alert{0,0008\,\%} \\ \midrule
+    Ideal  & 99,998\,\% & 33,33\,\% \\ \bottomrule
+  \end{tabular}
+  \begin{itemize}
+    \item La difusión XOR es \alert{lineal}: la diferencia de 1 bit se propaga como ese mismo bit y nunca llega a los bits altos.
+    \item Los valores ideales del paper se deben al marco aleatorio, no a la difusión, y ese marco es la única defensa frente a ataques diferenciales y de texto claro elegido.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Crítica 2: otras limitaciones}
+  \begin{enumerate}
+    \item \textbf{Velocidad}: el paper compara con AES en MATLAB (6,8\,s para $256\times256\times16$). Con AES-NI (OpenSSL), AES-CBC cifra esa imagen en \alert{$\approx$ 0,3 ms}, frente a $\approx$ 60 ms de nuestro MIE en Python.
+    \item \textbf{Robustez frente a avalancha al descifrar}: no propagar errores al descifrar es justo lo que hace un cifrado en flujo o en CFB.
+    \item \textbf{Sin integridad ni autenticación}: un atacante puede modificar el texto cifrado sin que se detecte.
+    \item \textbf{Otros}: el texto cifrado ocupa $(H+2)\times(W+2)$ píxeles; LSS trabaja en coma flotante; y ya se han criptoanalizado difusiones de este tipo (Zhang \emph{et al.}, 2017).
+  \end{enumerate}
 \end{frame}
 
 % =========================================================================
 \section{Conclusiones}
 
 \begin{frame}{Conclusiones y problemas abiertos}
-  \pendiente{conclusiones y líneas abiertas.}
+  \footnotesize
+  \begin{block}{Conclusiones}
+    \begin{itemize}
+      \item El esquema es sencillo, cifra a nivel de píxel con \alert{cualquier profundidad de bits} y descifra sin pérdida.
+      \item Hemos \alert{reproducido} sus resultados de aleatoriedad, sensibilidad de clave y robustez.
+      \item La robustez frente a ruido y pérdida es real y útil en la práctica clínica.
+      \item Parte de la seguridad «demostrada» se apoya en el marco aleatorio y no en la difusión.
+    \end{itemize}
+  \end{block}
+  \begin{block}{Problemas abiertos}
+    \begin{itemize}
+      \item Análisis de seguridad formal, más allá de los tests estadísticos.
+      \item Añadir integridad (MAC o firma) sin perder la robustez.
+      \item Reproducibilidad de LSS en coma flotante entre plataformas.
+      \item Extensión a vídeo médico y a volúmenes 3D (la propuesta de los autores).
+    \end{itemize}
+  \end{block}
 \end{frame}
 
 \begin{frame}{Bibliografía}
@@ -357,6 +394,9 @@
     \item Hua, Z.; Yi, S.; Zhou, Y. (2018). «Medical image encryption using high-speed scrambling and pixel adaptive diffusion». \emph{Signal Processing} \textbf{144}: 134--144. doi:10.1016/j.sigpro.2017.10.004.
     \item Gillum, J.; Kao, J.; Larson, J. (17 de septiembre de 2019). «Millions of Americans' Medical Images and Data Are Available on the Internet. Anyone Can Take a Peek». \emph{ProPublica}.
     \item Reglamento (UE) 2016/679 (RGPD), artículos 9 y 32.
+    \item Zhou, Y.; Bao, L.; Chen, C. L. P. (2014). «A new 1D chaotic system for image encryption». \emph{Signal Processing} \textbf{97}: 172--182.
+    \item Wu, Y.; Noonan, J. P.; Agaian, S. (2011). «NPCR and UACI randomness tests for image encryption». \emph{Cyber Journals: JSAT}: 31--38.
+    \item Zhang, L. Y.; Liu, Y.; Pareschi, F.; Zhang, Y.; Wong, K.-W.; Rovatti, R.; Setti, G. (2017). «On the security of a class of diffusion mechanisms for image encryption». \emph{IEEE Transactions on Cybernetics}. doi:10.1109/TCYB.2017.2682561.
   \end{itemize}
 \end{frame}
 
