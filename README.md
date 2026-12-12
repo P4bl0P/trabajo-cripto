@@ -51,4 +51,4 @@ La aplicación web permite probar en directo las dos variantes propuestas en el 
 ## Autores
 
 - Pablo Pérez Mojarro
-- Nombre del integrante 2
+- Alejandro León Martín Lama
