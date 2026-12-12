@@ -1,0 +1,123 @@
+% Presentación del trabajo G-14 — Criptografía 2026/27
+% Compilar desde esta carpeta:  tectonic slides.tex
+\documentclass{beamer}
+\usetheme{Madrid}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\graphicspath{{../memoria/figs/}}
+
+\title[Cifrado de imágenes médicas]{Cifrado de imágenes médicas con \emph{high-speed scrambling} y \emph{pixel adaptive diffusion}}
+\subtitle{Hua, Yi y Zhou, \emph{Signal Processing} 144 (2018) 134--144}
+\author[Pérez Mojarro, Martín Lama]{Pablo Pérez Mojarro \and Alejandro León Martín Lama}
+\institute[Criptografía]{Criptografía · Trabajo G-14}
+\date{Curso 2026/27}
+
+% Marca para el contenido que falta por escribir
+\newcommand{\pendiente}[1]{\textcolor{black!50}{\textit{Pendiente: #1}}}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% -------------------------------------------------------------------------
+\begin{frame}{Índice}
+  \begin{enumerate}
+    \item Motivación
+    \item El problema
+    \item El esquema MIE-BX / MIE-MA
+    \item Demostración en directo
+    \item Resultados
+    \item Análisis crítico
+    \item Conclusiones y problemas abiertos
+  \end{enumerate}
+  \pendiente{reparto de bloques entre ponentes.}
+\end{frame}
+
+% =========================================================================
+\section{Motivación}
+
+\begin{frame}{Las imágenes médicas son datos especialmente sensibles}
+  \begin{itemize}
+    \item \pendiente{marco legal (RGPD) y un caso real de filtración.}
+    \item \pendiente{formatos médicos y bits por píxel (Tabla 1 del paper).}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{El problema}
+  \begin{itemize}
+    \item \pendiente{eficiencia con cualquier profundidad de bits.}
+    \item \pendiente{robustez ante ruido y pérdida de datos (ejemplo con AES).}
+  \end{itemize}
+\end{frame}
+
+% =========================================================================
+\section{El esquema propuesto}
+
+\begin{frame}{Visión general}
+  \pendiente{diagrama de bloques del esquema (Fig.~2 del paper).}
+\end{frame}
+
+\begin{frame}{Clave, generador LSS e inserción aleatoria}
+  \pendiente{estructura de la clave de 256 bits, LSS y marco aleatorio.}
+\end{frame}
+
+\begin{frame}{\emph{High-speed scrambling}}
+  \pendiente{construcción de la matriz $\mathbf{S}$ y ejemplo $4\times4$.}
+\end{frame}
+
+\begin{frame}{Difusión adaptativa de píxeles}
+  \pendiente{ecuaciones de MIE-BX y MIE-MA y orden de recorrido.}
+\end{frame}
+
+\begin{frame}{La clave de la robustez: difusión asimétrica}
+  \pendiente{por qué un píxel dañado solo afecta a unos pocos al descifrar.}
+\end{frame}
+
+% =========================================================================
+\section{Demostración en directo}
+
+\begin{frame}{Demo}
+  \pendiente{pasos de la demo y cómo arrancarla.}
+\end{frame}
+
+% =========================================================================
+\section{Resultados}
+
+\begin{frame}{Seguridad}
+  \pendiente{entropía, sensibilidad de clave, NBCR, NPCR y UACI: el paper frente a nuestros resultados.}
+\end{frame}
+
+\begin{frame}{Robustez}
+  \pendiente{PSNR con ruido sal y pimienta y con pérdida de datos.}
+\end{frame}
+
+% =========================================================================
+\section{Análisis crítico}
+
+\begin{frame}{Análisis crítico}
+  \pendiente{limitaciones del esquema y de la evaluación del paper.}
+\end{frame}
+
+% =========================================================================
+\section{Conclusiones}
+
+\begin{frame}{Conclusiones y problemas abiertos}
+  \pendiente{conclusiones y líneas abiertas.}
+\end{frame}
+
+\begin{frame}{Bibliografía}
+  \footnotesize
+  \begin{itemize}
+    \item Hua, Z.; Yi, S.; Zhou, Y. (2018). «Medical image encryption using high-speed scrambling and pixel adaptive diffusion». \emph{Signal Processing} \textbf{144}: 134--144. doi:10.1016/j.sigpro.2017.10.004.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \centering\Huge ¿Preguntas?
+\end{frame}
+
+\end{document}
