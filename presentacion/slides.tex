@@ -6,6 +6,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
 \graphicspath{{../memoria/figs/}}
 
 \title[Cifrado de imágenes médicas]{Cifrado de imágenes médicas con \emph{high-speed scrambling} y \emph{pixel adaptive diffusion}}
@@ -13,6 +14,14 @@
 \author[Pérez Mojarro, Martín Lama]{Pablo Pérez Mojarro \and Alejandro León Martín Lama}
 \institute[Criptografía]{Criptografía · Trabajo G-14}
 \date{Curso 2026/27}
+
+% Colores de los diagramas, a juego con el tema Madrid
+\definecolor{azul}{RGB}{51,51,178}
+\definecolor{acento}{RGB}{190,0,0}
+\tikzset{
+  bloque/.style={draw=azul, thick, rounded corners=2pt, minimum height=8mm, minimum width=19mm, align=center, font=\footnotesize, fill=azul!6},
+  flecha/.style={-{Stealth[length=2mm]}, thick, azul},
+}
 
 % Marca para el contenido que falta por escribir
 \newcommand{\pendiente}[1]{\textcolor{black!50}{\textit{Pendiente: #1}}}
@@ -85,11 +94,68 @@
 \section{El esquema propuesto}
 
 \begin{frame}{Visión general}
-  \pendiente{diagrama de bloques del esquema (Fig.~2 del paper).}
+  \centering
+  \begin{tikzpicture}[node distance=4mm]
+    \node (P) {$\mathbf{P}$};
+    \node (ins) [bloque, right=of P] {Inserción\\aleatoria};
+    \node (s1) [bloque, right=7mm of ins, yshift=6mm] {Scrambling};
+    \node (d1) [bloque, below=3mm of s1] {Difusión};
+    \node (s2) [bloque, right=7mm of s1] {Scrambling};
+    \node (d2) [bloque, below=3mm of s2] {Difusión};
+    \begin{scope}[on background layer]
+      \node (r1) [draw=black!40, dashed, fit=(s1)(d1), inner sep=3pt, label={[font=\scriptsize]below:Ronda 1}] {};
+      \node (r2) [draw=black!40, dashed, fit=(s2)(d2), inner sep=3pt, label={[font=\scriptsize]below:Ronda 2}] {};
+    \end{scope}
+    \node (C) [right=5mm of r2] {$\mathbf{C}$};
+    \draw[flecha] (P) -- (ins);
+    \draw[flecha] (ins) -- (r1.west |- ins);
+    \draw[flecha] (s1) -- (d1);
+    \draw[flecha] (r1) -- (r2);
+    \draw[flecha] (s2) -- (d2);
+    \draw[flecha] (r2) -- (C);
+    \node (K) [bloque, draw=acento, fill=acento!5, minimum width=0pt, above=9mm of $(r1.north)!0.5!(r2.north)$] {Clave $\mathbf{K}$ (256 bits)};
+    \draw[flecha, acento] (K.south) -- ++(0,-3mm) -| node[pos=0.75, left, font=\scriptsize] {$(X_0^1,r^1)$} (r1.north);
+    \draw[flecha, acento] (K.south) -- ++(0,-3mm) -| node[pos=0.75, right, font=\scriptsize] {$(X_0^2,r^2)$} (r2.north);
+  \end{tikzpicture}
+  \vspace{6pt}
+  \begin{itemize}
+    \item Es una red de sustitución-permutación de \alert{2 rondas} que trabaja a \alert{nivel de píxel}: el coste depende del número de píxeles, no de los bits por píxel.
+    \item Dos variantes de difusión: \alert{MIE-BX} (XOR, pensada para hardware) y \alert{MIE-MA} (suma modular, pensada para software).
+  \end{itemize}
 \end{frame}
 
 \begin{frame}{Clave, generador LSS e inserción aleatoria}
-  \pendiente{estructura de la clave de 256 bits, LSS y marco aleatorio.}
+  \centering
+  \begin{tikzpicture}[x=6.4mm]
+    \foreach \x/\w/\t/\b in {0/2/x_0/52, 2/2/r/52, 4/1/d_1/24, 5/1/d_2/24, 6/2/R_1/52, 8/2/R_2/52}{
+      \draw[fill=azul!8] (\x,0) rectangle ++(\w,0.7);
+      \node at (\x+\w/2,0.35) {$\t$};
+      \node[font=\tiny] at (\x+\w/2,-0.22) {\b};
+    }
+    \node[font=\tiny, anchor=west] at (10.1,-0.22) {bits};
+  \end{tikzpicture}\\[2pt]
+  \small
+  $X_0^i = d_i\,(x_0 + R_i) \bmod 1, \qquad r^i = d_i\,(r + R_i) \bmod 4, \qquad i\in\{1,2\}$\\[4pt]
+  \textbf{LSS:}\; $X_{n+1} = \Big( r X_n (1-X_n) + \tfrac{(4-r)\sin(\pi X_n)}{4} \Big) \bmod 1$\\[2pt]
+  \raggedright
+  Es caótico en todo $r\in[0,4]$. En cada ronda, $(X_0^i, r^i)$ genera la matriz \alert{$\mathbf{S}$} del scrambling y la \alert{$\mathbf{Q}$} de la difusión. Espacio de claves: $2^{256}$.
+  \vspace{4pt}
+  \begin{columns}[c]
+    \begin{column}{0.34\textwidth}
+      \centering
+      \begin{tikzpicture}[x=3mm,y=3mm]
+        \fill[acento!25] (0,0) rectangle (7,7);
+        \fill[azul!12] (1,1) rectangle (6,6);
+        \draw[step=1, black!40] (0,0) grid (7,7);
+        \node at (3.5,3.5) {$\mathbf{P}$};
+      \end{tikzpicture}\\
+      \scriptsize $H\times W \to (H+2)\times(W+2)$
+    \end{column}
+    \begin{column}{0.62\textwidth}
+      \small
+      \textbf{Inserción aleatoria:} se añade un \alert{marco de valores aleatorios} nuevos en cada cifrado. Así, la misma $\mathbf{P}$ con la misma $\mathbf{K}$ da un $\mathbf{C}$ distinto. Al descifrar basta con quitar el marco.
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \begin{frame}{\emph{High-speed scrambling}}
