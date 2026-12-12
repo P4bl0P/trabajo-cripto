@@ -18,9 +18,15 @@
 % Colores de los diagramas, a juego con el tema Madrid
 \definecolor{azul}{RGB}{51,51,178}
 \definecolor{acento}{RGB}{190,0,0}
+% Colores de los «círculos» del ejemplo 4x4 (como en la Fig. 6 del paper)
+\definecolor{cA}{HTML}{9DB9D5}
+\definecolor{cB}{HTML}{E86C7A}
+\definecolor{cC}{HTML}{A8CF45}
+\definecolor{cD}{HTML}{F2F2F2}
 \tikzset{
   bloque/.style={draw=azul, thick, rounded corners=2pt, minimum height=8mm, minimum width=19mm, align=center, font=\footnotesize, fill=azul!6},
   flecha/.style={-{Stealth[length=2mm]}, thick, azul},
+  celda/.style={draw=black!60, minimum size=6.2mm, inner sep=0pt, font=\scriptsize},
 }
 
 % Marca para el contenido que falta por escribir
@@ -158,16 +164,107 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{\emph{High-speed scrambling}}
-  \pendiente{construcción de la matriz $\mathbf{S}$ y ejemplo $4\times4$.}
+\begin{frame}{\emph{High-speed scrambling}: ejemplo $4\times4$}
+  \small
+  \begin{itemize}
+    \item Con LSS se generan dos secuencias; al ordenarlas salen las permutaciones $\mathbf{I}$ y $\mathbf{J}$. La fila $i$ de $\mathbf{S}$ es $\mathbf{J}$ desplazado $\mathbf{I}(i)$ posiciones.
+    \item Cada columna $j$ de $\mathbf{S}$ marca un \alert{«círculo»} de píxeles, uno por fila, que se desplaza $\mathbf{S}_{1,j}$ filas hacia arriba: filas y columnas se mezclan \alert{a la vez}.
+  \end{itemize}
+  \centering
+  \begin{tikzpicture}[every node/.append style={font=\scriptsize}]
+    % S
+    \foreach \r/\row in {0/{4,2,3,1},1/{1,4,2,3},2/{2,3,1,4},3/{3,1,4,2}}{
+      \foreach \v [count=\c from 0] in \row {
+        \ifcase\c \def\col{cA}\or \def\col{cB}\or \def\col{cC}\or \def\col{cD}\fi
+        \node[celda, fill=\col] at (\c*0.62, -\r*0.62) {\v};
+      }
+    }
+    \node[align=center] at (0.93,-2.75) {$\mathbf{S}$\\ $\mathbf{I}=(3,2,4,1)$\\ $\mathbf{J}=(2,3,1,4)$};
+    % P, coloreada según el círculo al que pertenece cada píxel
+    \begin{scope}[shift={(3.1,0)}]
+      \foreach \r/\row in {0/{cD,cB,cC,cA},1/{cA,cC,cD,cB},2/{cC,cA,cB,cD},3/{cB,cD,cA,cC}}{
+        \foreach \col [count=\c from 0] in \row {
+          \pgfmathtruncatemacro\rr{\r+1}\pgfmathtruncatemacro\cc{\c+1}
+          \node[celda, fill=\col] at (\c*0.62, -\r*0.62) {$P_{\rr\cc}$};
+        }
+      }
+      \node at (0.93,-2.45) {$\mathbf{P}$};
+      \draw[flecha] (2.4,-0.93) -- node[above] {$g$} (3.2,-0.93);
+    \end{scope}
+    % T
+    \begin{scope}[shift={(6.6,0)}]
+      \foreach \r/\row in {0/{23/cD,33/cB,44/cC,14/cA},1/{21/cA,13/cC,34/cD,41/cB},2/{22/cC,32/cA,12/cB,42/cD},3/{24/cB,11/cD,43/cA,31/cC}}{
+        \foreach \lab/\col [count=\c from 0] in \row {
+          \node[celda, fill=\col] at (\c*0.62, -\r*0.62) {$P_{\lab}$};
+        }
+      }
+      \node at (0.93,-2.45) {$\mathbf{T}$};
+    \end{scope}
+  \end{tikzpicture}\\[2pt]
+  \scriptsize Desplazamientos: \textcolor{cA!70!black}{\rule{2mm}{2mm}}~4\,($\equiv 0$) \quad \textcolor{cB}{\rule{2mm}{2mm}}~2 \quad \textcolor{cC!80!black}{\rule{2mm}{2mm}}~3 \quad \textcolor{black!40}{\rule{2mm}{2mm}}~1 \qquad Coste $O(MN)$
 \end{frame}
 
 \begin{frame}{Difusión adaptativa de píxeles}
-  \pendiente{ecuaciones de MIE-BX y MIE-MA y orden de recorrido.}
+  \begin{columns}[c]
+    \begin{column}{0.34\textwidth}
+      \centering
+      \begin{tikzpicture}[x=5mm,y=5mm]
+        \draw[step=1, black!40] (0,0) grid (5,5);
+        \foreach \c in {0,...,4}{
+          \draw[flecha, acento, thin] (\c+0.5,4.6) -- (\c+0.5,0.4);
+        }
+        \foreach \c in {0,...,3}{
+          \draw[acento, thin, dashed] (\c+0.5,0.4) -- (\c+1.5,4.6);
+        }
+        \node[font=\scriptsize, above] at (2.5,5) {orden por columnas};
+      \end{tikzpicture}\\[2pt]
+      \scriptsize Cada píxel depende del \emph{anterior ya cifrado}; el primero, del último ($\mathbf{T}_{M,N}$).
+    \end{column}
+    \begin{column}{0.64\textwidth}
+      \small
+      \textbf{MIE-BX} (XOR, hardware):
+      \[ \mathbf{C}_k = \mathbf{T}_k \oplus \mathbf{C}_{k-1} \oplus \mathbf{Q}_k \]
+      \textbf{MIE-MA} (suma modular, software):
+      \[ \mathbf{C}_k = (\mathbf{T}_k + \mathbf{C}_{k-1} + \mathbf{Q}_k) \bmod F, \quad F=2^{\text{bits}} \]
+      $\mathbf{Q}$: matriz pseudoaleatoria generada por LSS con $(X_0^i,r^i)$.\\[4pt]
+      Se opera con el \alert{píxel completo}, tenga 8, 16 o 24 bits: por eso el coste no crece con la profundidad.
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \begin{frame}{La clave de la robustez: difusión asimétrica}
-  \pendiente{por qué un píxel dañado solo afecta a unos pocos al descifrar.}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      \centering
+      \begin{tikzpicture}[x=8.5mm,y=9mm, font=\scriptsize]
+        \foreach \i in {1,...,5}{
+          \node[circle, draw, fill=black!8, inner sep=1pt, minimum size=5.5mm] (t\i) at (\i,1.5) {$T_\i$};
+          \node[draw, fill=azul!12, inner sep=1pt, minimum size=5.5mm] (c\i) at (\i,0) {$C_\i$};
+          \draw[flecha] (t\i) -- (c\i);
+        }
+        \foreach \i/\j in {1/2,2/3,3/4,4/5} \draw[flecha, acento] (c\i) -- (c\j);
+        \node[above, font=\scriptsize] at (3,2) {Cifrado: en cadena};
+        \begin{scope}[yshift=-30mm]
+          \foreach \i in {1,...,5}{
+            \node[draw, fill=azul!12, inner sep=1pt, minimum size=5.5mm] (d\i) at (\i,1.2) {$C_\i$};
+            \node[circle, draw, fill=black!8, inner sep=1pt, minimum size=5.5mm] (u\i) at (\i,0) {$T_\i$};
+            \draw[flecha] (d\i) -- (u\i);
+          }
+          \foreach \i/\j in {1/2,2/3,3/4,4/5} \draw[flecha, acento] (d\i) -- (u\j);
+          \node[above, font=\scriptsize] at (3,1.6) {Descifrado: local};
+          \node[draw=acento, very thick, circle, minimum size=6.5mm] at (d3) {};
+        \end{scope}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{Cifrar}: $C_k$ depende de \alert{todos} los píxeles anteriores, así que el marco aleatorio se propaga a toda la imagen.
+        \item \textbf{Descifrar}: $T_k = C_k - C_{k-1} - Q_k$ solo usa \alert{dos} píxeles cifrados.
+        \item Un píxel cifrado dañado afecta a solo \alert{2 píxeles} por ronda: quedan píxeles sueltos, no una región entera.
+      \end{itemize}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 % =========================================================================
