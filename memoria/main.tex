@@ -1,0 +1,63 @@
+% Memoria del trabajo G-14 — Criptografía 2026/27
+% Compilar desde esta carpeta:  tectonic main.tex
+\documentclass[12pt,a4paper]{article}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figs/}}
+
+% Marca para el contenido que falta por escribir
+\newcommand{\pendiente}[1]{\textcolor{black!50}{\textit{Pendiente: #1}}}
+
+\title{Cifrado de imágenes médicas con \emph{high-speed scrambling} y \emph{pixel adaptive diffusion}}
+\author{Pablo Pérez Mojarro \and Alejandro León Martín Lama}
+\date{Criptografía · Curso 2026/27 · Trabajo G-14}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  {\LARGE\bfseries Cifrado de imágenes médicas con\\[4pt] \emph{high-speed scrambling} y \emph{pixel adaptive diffusion}\par}
+  \vspace{1cm}
+  {\large Memoria del trabajo basado en el artículo de Z.~Hua, S.~Yi e Y.~Zhou,\\
+  \emph{Signal Processing} 144 (2018) 134--144\par}
+  \vfill
+  {\large Pablo Pérez Mojarro\\[2pt] Alejandro León Martín Lama\par}
+  \vspace{1cm}
+  {Criptografía · Curso 2026/27 · Trabajo G-14\par}
+  \vspace*{2cm}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+
+\begin{abstract}
+  \pendiente{resumen del trabajo (unas 150 palabras).}
+\end{abstract}
+
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+\input{secciones/introduccion}
+\input{secciones/problema}
+\input{secciones/esquema}
+\input{secciones/evaluacion}
+\input{secciones/analisis}
+\input{secciones/implementacion}
+\input{secciones/manual}
+\input{secciones/conclusiones}
+
+\renewcommand{\refname}{Bibliografía}
+\phantomsection\addcontentsline{toc}{section}{Bibliografía}
+\input{secciones/bibliografia}
+
+\appendix
+\input{secciones/tiempos}
+
+\end{document}
