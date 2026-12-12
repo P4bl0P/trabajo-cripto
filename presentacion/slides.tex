@@ -42,16 +42,43 @@
 
 \begin{frame}{Las imágenes médicas son datos especialmente sensibles}
   \begin{itemize}
-    \item \pendiente{marco legal (RGPD) y un caso real de filtración.}
-    \item \pendiente{formatos médicos y bits por píxel (Tabla 1 del paper).}
+    \item Son \alert{datos de salud}, una categoría especial del RGPD (art.~9). El art.~32 menciona el cifrado como medida de seguridad.
+    \item Caso real: en 2019, ProPublica encontró \alert{187 servidores} de imagen médica sin protección en EE.\,UU., con datos de más de \alert{5 millones de pacientes}.
+    \item Se \alert{transmiten y almacenan} continuamente entre hospitales, equipos y servicios externos.
   \end{itemize}
+  \vspace{4pt}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      \centering\small
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        Formato & Ext. & Bits por píxel \\ \midrule
+        ANALYZE & .img & 8 -- 64 \\
+        NIfTI   & .nii & 8 -- 256 \\
+        MINC    & .mnc & 8 -- 64 \\
+        DICOM   & .dcm & 8, 16 (32) \\ \bottomrule
+      \end{tabular}\\[2pt]
+      \scriptsize Tabla 1 del paper
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \small Una imagen en escala de grises corriente usa \alert{8 bits} por píxel; una TAC en DICOM suele usar \alert{12--16}.
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \begin{frame}{El problema}
+  \small
+  \textbf{1. Eficiencia con cualquier profundidad de bits}
   \begin{itemize}
-    \item \pendiente{eficiencia con cualquier profundidad de bits.}
-    \item \pendiente{robustez ante ruido y pérdida de datos (ejemplo con AES).}
+    \item Los esquemas de \emph{longitud fija} solo cifran 8 bits por píxel; los de \emph{longitud variable} trabajan bit a bit y se ralentizan con más bits.
   \end{itemize}
+  \textbf{2. Robustez ante ruido y pérdida de datos}
+  \begin{itemize}
+    \item Si el texto cifrado se daña, la región afectada se pierde \alert{por completo} al descifrar, y en diagnóstico eso es crítico.
+  \end{itemize}
+  \centering
+  \includegraphics[width=0.52\textwidth,trim=0 15 432 0,clip]{aes_vs_mie_perdida.pdf}\\
+  \scriptsize Nuestro experimento: TAC de 16 bits cifrada con AES y un 2\,\% del texto cifrado a 0.
 \end{frame}
 
 % =========================================================================
@@ -113,6 +140,8 @@
   \footnotesize
   \begin{itemize}
     \item Hua, Z.; Yi, S.; Zhou, Y. (2018). «Medical image encryption using high-speed scrambling and pixel adaptive diffusion». \emph{Signal Processing} \textbf{144}: 134--144. doi:10.1016/j.sigpro.2017.10.004.
+    \item Gillum, J.; Kao, J.; Larson, J. (17 de septiembre de 2019). «Millions of Americans' Medical Images and Data Are Available on the Internet. Anyone Can Take a Peek». \emph{ProPublica}.
+    \item Reglamento (UE) 2016/679 (RGPD), artículos 9 y 32.
   \end{itemize}
 \end{frame}
 
