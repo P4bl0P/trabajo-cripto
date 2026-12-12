@@ -32,8 +32,8 @@ La aplicación web permite probar en directo las dos variantes propuestas en el 
 
 1. Clonar el repositorio y entrar en la carpeta de la demo:
    ```bash
-   git clone <URL_DE_TU_REPOSITORIO>
-   cd <NOMBRE_DEL_REPOSITORIO>/demo
+   git clone https://github.com/P4bl0P/trabajo-cripto.git
+   cd trabajo-cripto/demo
    ```
 
 2. Instalar las dependencias (se recomienda usar un entorno virtual o Conda):
