@@ -5,30 +5,28 @@ Las figuras salen de `../memoria/figs/` y se regeneran con `python memoria/scrip
 
 Los números de página son los del pie de las diapositivas.
 
-Ponentes: **Pablo** (Pablo Pérez Mojarro) y **Alejandro** (Alejandro León Martín Lama).
+| Pág. | Diapositiva | Min | Idea clave que hay que decir |
+|---|---|---|---|
+| 1 | Portada | 0,3 | Presentar el grupo y el paper (Hua, Yi y Zhou, *Signal Processing*, 2018). |
+| 2 | Índice | 0,5 | «Os vamos a contar…»: anunciar los 7 bloques. |
+| 3 | Imágenes médicas sensibles | 1,2 | Datos de salud = categoría especial del RGPD. Caso ProPublica 2019: 187 servidores sin protección en EE. UU., con datos de más de 5 millones de pacientes. Una TAC tiene 12–16 bits por píxel, no 8. |
+| 4 | El problema | 1,2 | Dos requisitos: eficiencia con cualquier profundidad de bits y robustez. Señalar la figura: con AES se pierde **toda** la región. |
+| 5 | Visión general | 1,2 | SPN de 2 rondas; trabaja a nivel de píxel; BX es para hardware y MA para software. |
+| 6 | Clave, LSS e inserción aleatoria | 1,5 | 256 bits → dos estados $(X_0^i, r^i)$ que generan S y Q. No explicar el caos: ya se vio en clase. El marco aleatorio es nuevo en cada cifrado y al descifrar se quita. |
+| 7 | Ejemplo 4×4 | 2 | Explicar brevemente cómo salen S, I y J y luego seguir **un** color de principio a fin (p. ej. el rojo: desplazamiento 2). Filas y columnas se mezclan a la vez. |
+| 8 | Difusión | 1,2 | Orden por columnas; cada píxel depende del anterior ya cifrado. Se opera con el píxel completo, por eso el coste no depende de los bits. |
+| 9 | Asimetría | 1,2 | Cifrar propaga a toda la imagen; descifrar usa solo 2 píxeles. **De aquí sale la robustez.** |
+| 10 | Demo | 2,5 | Ver el guion de la demo más abajo. |
+| 11 | Seguridad | 1 | Nuestros resultados coinciden con los del paper (la entropía y los histogramas ya se han visto en la demo). Recalcar que la imagen de prueba es distinta. |
+| 12 | Robustez | 1 | MIE gana en PSNR en casi todos los casos, igual que en las Tablas 7 y 8 del paper. En las imágenes, el daño está **repartido** y un filtro de mediana lo limpia. |
+| 13 | Crítica 1 | 1,5 | Nuestro hallazgo principal: con el marco fijado, BX tiene UACI ≈ 0 porque XOR es lineal. |
+| 14 | Crítica 2 | 0,8 | Velocidad frente a AES-NI; robustez frente a avalancha; sin integridad. El punto «Otros» se nombra y ya. |
+| 15 | Conclusiones | 0,7 | «Os hemos contado…»: volver a la motivación del principio. |
+| 16–17 | Bibliografía y preguntas | — | |
 
-| Pág. | Diapositiva | Ponente | Min | Idea clave que hay que decir |
-|---|---|---|---|---|
-| 1 | Portada | Pablo | 0,3 | Presentar el grupo y el paper (Hua, Yi y Zhou, *Signal Processing*, 2018). |
-| 2 | Índice | Pablo | 0,5 | «Os vamos a contar…»: anunciar los 7 bloques y quién presenta cada uno. |
-| 3 | Imágenes médicas sensibles | Pablo | 1,2 | Datos de salud = categoría especial del RGPD. Caso ProPublica 2019: 187 servidores sin protección en EE. UU., con datos de más de 5 millones de pacientes. Una TAC tiene 12–16 bits por píxel, no 8. |
-| 4 | El problema | Pablo | 1,2 | Dos requisitos: eficiencia con cualquier profundidad de bits y robustez. Señalar la figura: con AES se pierde **toda** la región. |
-| 5 | Visión general | Alejandro | 1,2 | SPN de 2 rondas; trabaja a nivel de píxel; BX es para hardware y MA para software. |
-| 6 | Clave, LSS e inserción aleatoria | Alejandro | 1,5 | 256 bits → dos estados $(X_0^i, r^i)$ que generan S y Q. No explicar el caos: ya se vio en clase. El marco aleatorio es nuevo en cada cifrado y al descifrar se quita. |
-| 7 | Ejemplo 4×4 | Alejandro | 2 | Explicar brevemente cómo salen S, I y J y luego seguir **un** color de principio a fin (p. ej. el rojo: desplazamiento 2). Filas y columnas se mezclan a la vez. |
-| 8 | Difusión | Alejandro | 1,2 | Orden por columnas; cada píxel depende del anterior ya cifrado. Se opera con el píxel completo, por eso el coste no depende de los bits. |
-| 9 | Asimetría | Alejandro | 1,2 | Cifrar propaga a toda la imagen; descifrar usa solo 2 píxeles. **De aquí sale la robustez.** |
-| 10 | Demo | Pablo | 2,5 | Ver el guion de la demo más abajo. |
-| 11 | Seguridad | Pablo | 1 | Nuestros resultados coinciden con los del paper (la entropía y los histogramas ya se han visto en la demo). Recalcar que la imagen de prueba es distinta. |
-| 12 | Robustez | Pablo | 1 | MIE gana en PSNR en casi todos los casos, igual que en las Tablas 7 y 8 del paper. En las imágenes, el daño está **repartido** y un filtro de mediana lo limpia. |
-| 13 | Crítica 1 | Alejandro | 1,5 | Nuestro hallazgo principal: con el marco fijado, BX tiene UACI ≈ 0 porque XOR es lineal. |
-| 14 | Crítica 2 | Alejandro | 0,8 | Velocidad frente a AES-NI; robustez frente a avalancha; sin integridad. El punto «Otros» se nombra y ya. |
-| 15 | Conclusiones | Pablo | 0,7 | «Os hemos contado…»: volver a la motivación del principio. |
-| 16–17 | Bibliografía y preguntas | Los dos | — | |
+Total ≈ 17,8 min, sin contar las preguntas: deja unos 2 minutos de margen sobre los 20. Si en el ensayo sale largo, lo primero que se recorta es el punto «Otros» de la Crítica 2 y la explicación de I y J del ejemplo 4×4.
 
-Total ≈ 17,8 min (Pablo ≈ 8,4, Alejandro ≈ 9,4), sin contar las preguntas: deja unos 2 minutos de margen sobre los 20. Si en el ensayo sale largo, lo primero que se recorta es el punto «Otros» de la Crítica 2 y la explicación de I y J del ejemplo 4×4.
-
-## Guion de la demo (Pablo, 2,5 min)
+## Guion de la demo (2,5 min)
 
 1. `cd demo && streamlit run app.py`. **Arrancarla antes de empezar la exposición** para no esperar a que cargue.
 2. Pestaña 1, con la TAC DICOM de 16 bits y MIE-MA: imagen cifrada, histograma plano, entropía y «Descifrado exacto».
