@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Entornos virtuales (Conda / venv)
+.venv/
+venv/
+env/
+.conda/
+
+# VS Code y editores
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Archivos temporales de Microsoft Office (Word / PowerPoint)
+~$*.docx
+~$*.pptx
+~$*.xlsx
+*.tmp
+
+# Archivos auxiliares de LaTeX (por si redactáis la memoria en LaTeX)
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+
+# Sistema operativo (Windows, macOS, Linux)
+.DS_Store
+Thumbs.db
+desktop.ini
