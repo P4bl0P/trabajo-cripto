@@ -1,6 +1,36 @@
-\section{Descripción del problema}
-\pendiente{eficiencia con cualquier profundidad de bits.}
+\section{Descripción del problema}\label{sec:problema}
 
-\pendiente{robustez frente a ruido y pérdida de datos en el texto cifrado.}
+El artículo plantea que un esquema de cifrado para imagen médica debería cumplir, además de los requisitos de seguridad habituales, dos requisitos prácticos que las soluciones existentes no satisfacen a la vez.
 
-\pendiente{limitaciones de los esquemas anteriores.}
+\subsection{Eficiencia con cualquier profundidad de bits}
+
+Los autores clasifican los esquemas de cifrado de imágenes anteriores en dos familias~\cite{hua2018}:
+\begin{itemize}
+  \item \textbf{Esquemas de longitud de bits fija.} Están diseñados para un formato concreto, casi siempre 8 bits por píxel. Sus operaciones (sustituciones con tablas de 256 entradas, aritmética módulo 256) no se pueden aplicar directamente a una TAC de 16 bits sin rediseñarlos o sin trocear cada píxel en varios bytes, lo que rompe la correspondencia entre píxel y unidad de cifrado.
+  \item \textbf{Esquemas de longitud variable.} Trabajan a nivel de bit (por ejemplo, permutaciones de planos de bits) y por tanto sirven para cualquier formato. El inconveniente es que su coste crece con el número de bits por píxel: cifrar una imagen de 16 bits cuesta el doble que una de 8 del mismo tamaño, y su estructura suele ser compleja.
+\end{itemize}
+
+El objetivo es un esquema que opere sobre el píxel completo, sea cual sea su tamaño, de forma que el coste dependa solo del número de píxeles. Con un cifrado de bloque estándar como AES el problema es distinto: sirve para cualquier formato porque trata la imagen como una secuencia de bytes, pero los autores lo consideran lento. Esta comparación se revisa en la sección~\ref{sec:analisis}.
+
+\subsection{Robustez frente a ruido y pérdida de datos}
+
+Las imágenes cifradas pueden sufrir daños durante el almacenamiento o la transmisión: ruido impulsivo (algunos píxeles saturados a $0$ o al máximo) o pérdida de un fragmento del fichero. En un cifrado convencional, ese daño se traduce en una pérdida de información al descifrar que puede ser grave.
+
+La figura~\ref{fig:problema} muestra un experimento propio que ilustra el problema. Se cifra una TAC de 16 bits con AES en modo CBC y en modo CFB, se ponen a cero los píxeles de un cuadrado central que ocupa el 2\% del texto cifrado y se descifra. Como cada bloque dañado produce un bloque de texto en claro totalmente aleatorio, y los bloques son bytes contiguos de la imagen, \textbf{se pierde toda la región correspondiente}. Si en esa zona hubiera una lesión, el radiólogo ya no podría verla. La misma figura incluye el resultado de MIE-MA, que se comenta en la sección~\ref{sec:robustez}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{aes_vs_mie_perdida.pdf}
+  \caption{TAC de 16 bits descifrada tras poner a cero el 2\% central del texto cifrado: con AES-CBC y AES-CFB se pierde la región entera; con MIE-MA el daño queda repartido en píxeles sueltos, que un filtro de mediana $3\times3$ elimina casi por completo. Experimento propio.}
+  \label{fig:problema}
+\end{figure}
+
+\subsection{Limitaciones de los esquemas caóticos anteriores}
+
+Gran parte de los esquemas de cifrado de imagen publicados en la última década se basan en sistemas caóticos, por su sensibilidad a las condiciones iniciales y su comportamiento pseudoaleatorio. El propio artículo reconoce que varios de ellos se han roto después de publicarse~\cite{hua2018}. Las causas más frecuentes son dos:
+\begin{itemize}
+  \item \textbf{Sistemas caóticos débiles}, como la aplicación logística, que solo es caótica en un intervalo pequeño de su parámetro de control y tiene ventanas periódicas. Eso reduce el espacio de claves efectivo y facilita ataques.
+  \item \textbf{Cifrados deterministas}: si la misma imagen cifrada con la misma clave da siempre el mismo resultado, el atacante puede elegir imágenes en claro (por ejemplo, imágenes que difieren en un único píxel) y deducir las secuencias de permutación y de difusión. Es el ataque de texto claro elegido que han sufrido muchos de estos esquemas~\cite{zhang2017}.
+\end{itemize}
+
+El esquema de Hua, Yi y Zhou responde a ambas: usa un sistema caótico con un rango caótico completo y añade datos aleatorios en cada cifrado para que este deje de ser determinista.

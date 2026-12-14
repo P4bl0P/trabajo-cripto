@@ -1,14 +1,203 @@
-\section{Esquema propuesto}
-\pendiente{visión general del esquema.}
+\section{Esquema propuesto}\label{sec:esquema}
+
+El esquema sigue la estructura clásica de una red de sustitución-permutación (figura~\ref{fig:vision}). Primero se rodea la imagen en claro $\mathbf{P}$ de un marco de valores aleatorios. Después se aplican dos rondas idénticas, cada una formada por una permutación de píxeles (\emph{high-speed scrambling}) y una sustitución encadenada de sus valores (\emph{pixel adaptive diffusion}). La clave secreta $\mathbf{K}$, de 256 bits, proporciona un estado inicial distinto para cada ronda.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[node distance=4mm]
+    \node (P) {$\mathbf{P}$};
+    \node (ins) [bloque, right=of P] {Inserción\\aleatoria};
+    \node (s1) [bloque, right=8mm of ins, yshift=6mm] {Scrambling};
+    \node (d1) [bloque, below=3mm of s1] {Difusión};
+    \node (s2) [bloque, right=9mm of s1] {Scrambling};
+    \node (d2) [bloque, below=3mm of s2] {Difusión};
+    \begin{scope}[on background layer]
+      \node (r1) [draw=black!40, dashed, fit=(s1)(d1), inner sep=3pt, label={[font=\scriptsize]below:Ronda 1}] {};
+      \node (r2) [draw=black!40, dashed, fit=(s2)(d2), inner sep=3pt, label={[font=\scriptsize]below:Ronda 2}] {};
+    \end{scope}
+    \node (C) [right=5mm of r2] {$\mathbf{C}$};
+    \draw[flecha] (P) -- (ins);
+    \draw[flecha] (ins) -- (r1.west |- ins);
+    \draw[flecha] (s1) -- (d1);
+    \draw[flecha] (r1) -- (r2);
+    \draw[flecha] (s2) -- (d2);
+    \draw[flecha] (r2) -- (C);
+    \node (K) [bloque, draw=acento, fill=acento!5, minimum width=0pt, above=9mm of $(r1.north)!0.5!(r2.north)$] {Clave $\mathbf{K}$ (256 bits)};
+    \draw[flecha, acento] (K.south) -- ++(0,-3mm) -| node[pos=0.75, left, font=\scriptsize] {$(X_0^1,r^1)$} (r1.north);
+    \draw[flecha, acento] (K.south) -- ++(0,-3mm) -| node[pos=0.75, right, font=\scriptsize] {$(X_0^2,r^2)$} (r2.north);
+  \end{tikzpicture}
+  \caption{Estructura general de MIE-BX y MIE-MA.}
+  \label{fig:vision}
+\end{figure}
+
+Todas las operaciones trabajan sobre el valor entero de cada píxel, en el mismo formato que la imagen original. Por eso el mismo algoritmo sirve para 8, 16, 24 o 32 bits sin cambios, y su coste es lineal en el número de píxeles. Las dos variantes, \textbf{MIE-BX} (\emph{bitwise XOR}) y \textbf{MIE-MA} (\emph{modulo arithmetic}), solo se diferencian en la operación que usa la difusión.
 
 \subsection{Distribución de clave y generador LSS}
-\pendiente{}
+
+\paragraph{Generador pseudoaleatorio.} Todas las secuencias pseudoaleatorias del esquema salen del \emph{Logistic-Sine System} (LSS), propuesto por Zhou, Bao y Chen~\cite{zhou2014}:
+\begin{equation}
+  X_{n+1} = \Big( r\,X_n\,(1-X_n) + \frac{(4-r)\,\sin(\pi X_n)}{4} \Big) \bmod 1, \qquad r \in [0,4],\; X_n \in (0,1).
+  \label{eq:lss}
+\end{equation}
+Es una combinación de la aplicación logística y la aplicación seno. Su ventaja frente a la aplicación logística sola es que su comportamiento es caótico en todo el rango del parámetro $r$, sin las ventanas periódicas que hacen débiles a muchos esquemas anteriores. Dado un estado inicial $(X_0, r)$, el LSS produce una secuencia determinista de reales en $(0,1)$.
+
+\paragraph{Estructura de la clave.} La clave de 256 bits se divide en seis campos (figura~\ref{fig:clave}). Los campos $x_0$, $r$, $R_1$ y $R_2$ son reales de 52 bits (la mantisa de un número de doble precisión), obtenidos como $\sum_{i=1}^{52} b_i\,2^{-i}$; $d_1$ y $d_2$ son enteros de 24 bits, obtenidos como $\sum_{i=1}^{24} b_i\,2^{i-1}$.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=10mm]
+    \foreach \x/\w/\t/\b in {0/2/x_0/52, 2/2/r/52, 4/1/d_1/24, 5/1/d_2/24, 6/2/R_1/52, 8/2/R_2/52}{
+      \draw[fill=azul!8] (\x,0) rectangle ++(\w,0.7);
+      \node at (\x+\w/2,0.35) {$\t$};
+      \node[font=\scriptsize] at (\x+\w/2,-0.25) {\b\ bits};
+    }
+  \end{tikzpicture}
+  \caption{Reparto de los 256 bits de la clave $\mathbf{K}$.}
+  \label{fig:clave}
+\end{figure}
+
+\paragraph{Estados iniciales de cada ronda.} A partir de esos campos se calcula un estado inicial distinto para cada una de las dos rondas:
+\begin{equation}
+  X_0^i = d_i\,(x_0 + R_i) \bmod 1, \qquad r^i = d_i\,(r + R_i) \bmod 4, \qquad i \in \{1,2\}.
+  \label{eq:dist}
+\end{equation}
+Las dos rondas comparten $x_0$ y $r$, pero los campos $d_i$ y $R_i$ las separan, de modo que cada una usa una secuencia caótica diferente. Con el estado $(X_0^i, r^i)$, el LSS genera en la ronda $i$ todo lo que esta necesita: la matriz de permutación $\mathbf{S}$ y la matriz de valores pseudoaleatorios $\mathbf{Q}$ de la difusión. El espacio de claves es de $2^{256}$, suficiente frente a la búsqueda exhaustiva.
 
 \subsection{Inserción de datos aleatorios}
-\pendiente{}
+
+Antes de las rondas, la imagen $\mathbf{P}$ de tamaño $H\times W$ se rodea de un marco de un píxel de grosor (figura~\ref{fig:marco}). Se generan dos vectores aleatorios con el mismo formato que los píxeles de $\mathbf{P}$: $\mathbf{R}$, de tamaño $2\times W$, cuyas dos filas se añaden arriba y abajo, y $\mathbf{O}$, de tamaño $(H+2)\times 2$, cuyas columnas se añaden a izquierda y derecha. El resultado mide $(H+2)\times(W+2)$.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=4mm,y=4mm]
+    \fill[acento!25] (0,0) rectangle (9,8);
+    \fill[azul!12] (1,1) rectangle (8,7);
+    \draw[step=1, black!40] (0,0) grid (9,8);
+    \node[fill=azul!12, inner sep=1pt] at (4.5,4) {$\mathbf{P}$\; ($H\times W$)};
+    \node[font=\scriptsize, anchor=west] at (9.5,7.5) {$\mathbf{R}$: filas superior e inferior};
+    \node[font=\scriptsize, anchor=west] at (9.5,4) {$\mathbf{O}$: columnas izquierda y derecha};
+    \node[font=\scriptsize, anchor=west] at (9.5,0.5) {Resultado: $(H+2)\times(W+2)$};
+  \end{tikzpicture}
+  \caption{Inserción de datos aleatorios alrededor de la imagen.}
+  \label{fig:marco}
+\end{figure}
+
+Estos valores son nuevos en cada cifrado y nadie, ni siquiera quien cifra, necesita conocerlos. Gracias a la difusión, el marco acaba influyendo en todos los píxeles del texto cifrado, de forma que \textbf{cifrar dos veces la misma imagen con la misma clave da dos textos cifrados totalmente distintos}: el cifrado pasa a ser probabilístico. Su papel es parecido al de un vector de inicialización, con la diferencia de que va mezclado dentro de la propia imagen en lugar de transmitirse aparte. Al descifrar no hace falta conocer el marco: se deshacen las dos rondas y se eliminan las dos filas y las dos columnas exteriores.
 
 \subsection{\emph{High-speed scrambling}}
-\pendiente{incluir el ejemplo $4\times4$ resuelto paso a paso.}
+
+La permutación mueve los píxeles cambiando a la vez su fila y su columna, de modo que píxeles vecinos acaban lejos unos de otros. En lo que sigue, la imagen a permutar mide $M\times N$, con $M = H+2$ y $N = W+2$.
+
+\paragraph{Construcción de la matriz $\mathbf{S}$.} Con el LSS se generan $M+N$ valores, que se separan en un vector $\mathbf{A}$ de longitud $M$ y otro $\mathbf{B}$ de longitud $N$. Al ordenarlos se obtienen los vectores de índices $\mathbf{I}$ y $\mathbf{J}$, es decir, las permutaciones que ordenan $\mathbf{A}$ y $\mathbf{B}$. La fila $i$ de $\mathbf{S}$ es el vector $\mathbf{J}$ desplazado circularmente según $\mathbf{I}(i)$; en la notación del algoritmo~1 del artículo, para cada $j$:
+\begin{equation}
+  S_{i,m} = J_j, \qquad m = \big((j - I(i) - 1) \bmod N\big) + 1.
+\end{equation}
+Así, cada fila de $\mathbf{S}$ es una permutación de $\{1,\dots,N\}$. Por ejemplo, con $M=N=4$, $\mathbf{I}=(3,2,4,1)$ y $\mathbf{J}=(2,3,1,4)$, la primera fila ($I(1)=3$) coloca $J_1=2$ en la posición $m=((1-3-1)\bmod 4)+1=2$, $J_2=3$ en la posición 3, $J_3=1$ en la 4 y $J_4=4$ en la 1, y queda $(4,2,3,1)$. Repitiendo el cálculo para las demás filas se obtiene la matriz $\mathbf{S}$ de la figura~\ref{fig:scrambling}.
+
+\paragraph{Permutación con $\mathbf{S}$.} Como cada fila de $\mathbf{S}$ es una permutación, la columna $j$ de $\mathbf{S}$ selecciona exactamente un píxel de cada fila de la imagen: los de posiciones $(i, S_{i,j})$, con $i = 1, \dots, M$. Los autores llaman \emph{círculo} a cada uno de estos $N$ grupos de $M$ píxeles. Cada círculo se desplaza circularmente $S_{1,j}$ posiciones hacia arriba. Formalmente, el píxel en $(r,c)$ pasa a la posición $(m,n)$ dada por la biyección
+\begin{equation}
+  g:\quad m = \big((r - S_{1,j} - 1) \bmod M\big) + 1, \qquad n = S_{m,j}, \qquad \text{con } j \text{ tal que } S_{r,j} = c,
+  \label{eq:scr}
+\end{equation}
+y la permutación inversa usa $r = ((m + S_{1,j} - 1) \bmod M) + 1$, $c = S_{r,j}$. Al cambiar de fila, el píxel cae en la columna que indica $\mathbf{S}$ en la fila de destino, así que \textbf{filas y columnas se mezclan en una sola pasada}. El coste es $O(MN)$ y no requiere iterar el sistema caótico por cada píxel, de ahí el nombre de \emph{high-speed}.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[every node/.append style={font=\scriptsize}]
+    \foreach \r/\row in {0/{4,2,3,1},1/{1,4,2,3},2/{2,3,1,4},3/{3,1,4,2}}{
+      \foreach \v [count=\c from 0] in \row {
+        \ifcase\c \def\col{cA}\or \def\col{cB}\or \def\col{cC}\or \def\col{cD}\fi
+        \node[celda, fill=\col] at (\c*0.7, -\r*0.7) {\v};
+      }
+    }
+    \node at (1.05,-2.75) {$\mathbf{S}$};
+    \begin{scope}[shift={(3.6,0)}]
+      \foreach \r/\row in {0/{cD,cB,cC,cA},1/{cA,cC,cD,cB},2/{cC,cA,cB,cD},3/{cB,cD,cA,cC}}{
+        \foreach \col [count=\c from 0] in \row {
+          \pgfmathtruncatemacro\rr{\r+1}\pgfmathtruncatemacro\cc{\c+1}
+          \node[celda, fill=\col] at (\c*0.7, -\r*0.7) {$P_{\rr\cc}$};
+        }
+      }
+      \node at (1.05,-2.75) {$\mathbf{P}$};
+      \draw[flecha] (2.7,-1.05) -- node[above] {$g$} (3.6,-1.05);
+    \end{scope}
+    \begin{scope}[shift={(7.6,0)}]
+      \foreach \r/\row in {0/{23/cD,33/cB,44/cC,14/cA},1/{21/cA,13/cC,34/cD,41/cB},2/{22/cC,32/cA,12/cB,42/cD},3/{24/cB,11/cD,43/cA,31/cC}}{
+        \foreach \lab/\col [count=\c from 0] in \row {
+          \node[celda, fill=\col] at (\c*0.7, -\r*0.7) {$P_{\lab}$};
+        }
+      }
+      \node at (1.05,-2.75) {$\mathbf{T}$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Ejemplo $4\times4$ del artículo (figuras 5 y 6 de~\cite{hua2018}). Cada color es un círculo, definido por una columna de $\mathbf{S}$; los desplazamientos son 4 (azul), 2 (rojo), 3 (verde) y 1 (gris).}
+  \label{fig:scrambling}
+\end{figure}
+
+\paragraph{Ejemplo resuelto.} Se sigue el círculo rojo, que corresponde a la columna 2 de $\mathbf{S}$, $(2,4,3,1)^T$. Sus píxeles son $P_{12}$, $P_{24}$, $P_{33}$ y $P_{41}$, y el desplazamiento es $S_{1,2} = 2$. Aplicando~\eqref{eq:scr}:
+\begin{itemize}
+  \item $P_{12}$: $m = ((1-2-1)\bmod 4)+1 = 3$, $n = S_{3,2} = 3$, luego va a $T_{33}$.
+  \item $P_{24}$: $m = ((2-2-1)\bmod 4)+1 = 4$, $n = S_{4,2} = 1$, luego va a $T_{41}$.
+  \item $P_{33}$: $m = ((3-2-1)\bmod 4)+1 = 1$, $n = S_{1,2} = 2$, luego va a $T_{12}$.
+  \item $P_{41}$: $m = ((4-2-1)\bmod 4)+1 = 2$, $n = S_{2,2} = 4$, luego va a $T_{24}$.
+\end{itemize}
+Los cuatro píxeles rojos aparecen en esas posiciones de $\mathbf{T}$ en la figura~\ref{fig:scrambling}. El círculo azul tiene desplazamiento $4 \equiv 0 \pmod 4$, así que sus píxeles no se mueven. En imágenes reales, con $M$ de cientos de filas, que un círculo quede fijo es muy improbable.
 
 \subsection{Difusión adaptativa de píxeles}
-\pendiente{variantes MIE-BX y MIE-MA y asimetría de la difusión inversa.}
+
+La difusión modifica el valor de cada píxel usando el píxel cifrado anterior y un valor pseudoaleatorio, de modo que un cambio en un píxel se propague a todos los siguientes. La imagen permutada $\mathbf{T}$ se recorre por columnas, de arriba abajo y de izquierda a derecha. Numerando los píxeles en ese orden como $k = 1, \dots, MN$, las dos variantes son:
+\begin{align}
+  \text{MIE-BX:}\quad & C_k = T_k \oplus C_{k-1} \oplus Q_k, & C_1 &= T_1 \oplus T_{MN} \oplus Q_1, \label{eq:bx}\\
+  \text{MIE-MA:}\quad & C_k = (T_k + C_{k-1} + Q_k) \bmod F, & C_1 &= (T_1 + T_{MN} + Q_1) \bmod F, \label{eq:ma}
+\end{align}
+donde $F = 2^b$ es el número de niveles de intensidad para $b$ bits por píxel y $\mathbf{Q}$ es una matriz del mismo tamaño que la imagen, generada con el LSS y cuantizada a $[0, F)$. En la notación por filas y columnas del artículo, el «píxel anterior» del primero de cada columna, $C_{1,j}$, es el último de la columna anterior, $C_{M,j-1}$; el primer píxel de todos, $C_{1,1}$, usa el último píxel \emph{en claro}, $T_{M,N}$.
+
+El calificativo \emph{adaptativa} se refiere a que la operación se hace sobre el píxel completo y en su propio formato: un XOR de dos enteros de 16 bits o una suma módulo $2^{16}$ cuesta lo mismo que una de 8 bits. MIE-BX está pensada para hardware, donde el XOR no tiene acarreos; MIE-MA, para software, donde la suma de enteros es igual de barata.
+
+\paragraph{Descifrado.} Se despeja $T_k$ de cada ecuación:
+\begin{equation}
+  \text{MIE-BX:}\; T_k = C_k \oplus C_{k-1} \oplus Q_k, \qquad
+  \text{MIE-MA:}\; T_k = (C_k - C_{k-1} - Q_k) \bmod F,
+  \label{eq:inv}
+\end{equation}
+para $k = MN, \dots, 2$, y al final $T_1$ con el valor de $T_{MN}$ ya recuperado.
+
+\paragraph{Ejemplo resuelto (MIE-MA).} Para que las cuentas sean manejables se usan 4 bits por píxel ($F = 16$) y una columna de cuatro píxeles, $\mathbf{T} = (5, 12, 7, 9)$, con $\mathbf{Q} = (3, 10, 6, 14)$:
+\begin{align*}
+  C_1 &= (5 + 9 + 3) \bmod 16 = 1, & C_2 &= (12 + 1 + 10) \bmod 16 = 7,\\
+  C_3 &= (7 + 7 + 6) \bmod 16 = 4, & C_4 &= (9 + 4 + 14) \bmod 16 = 11.
+\end{align*}
+El texto cifrado es $\mathbf{C} = (1, 7, 4, 11)$. Para descifrar, $T_4 = (11 - 4 - 14) \bmod 16 = 9$, $T_3 = (4 - 7 - 6) \bmod 16 = 7$, $T_2 = (7 - 1 - 10) \bmod 16 = 12$ y, por último, $T_1 = (1 - 9 - 3) \bmod 16 = 5$. Si en el texto en claro se cambia $T_1$ de 5 a 6, todo el texto cifrado cambia: $\mathbf{C}' = (2, 8, 5, 12)$. Este ejemplo se retoma en la sección~\ref{sec:analisis}.
+
+\subsection{Asimetría de la difusión inversa}\label{sec:asimetria}
+
+La clave de la robustez del esquema está en una asimetría entre las ecuaciones de cifrado y de descifrado (figura~\ref{fig:asimetria}). Al cifrar, $C_k$ depende de $C_{k-1}$, que depende de $C_{k-2}$, y así sucesivamente: la información se propaga en cadena. Al descifrar, en cambio, $T_k$ se calcula a partir de $C_k$ y $C_{k-1}$, que se leen directamente del texto cifrado: \textbf{cada píxel descifrado depende solo de dos píxeles cifrados}.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=10mm,y=10mm, font=\scriptsize]
+    \foreach \i in {1,...,5}{
+      \node[circle, draw, fill=black!8, inner sep=1pt, minimum size=6mm] (t\i) at (\i,1.4) {$T_\i$};
+      \node[draw, fill=azul!12, inner sep=1pt, minimum size=6mm] (c\i) at (\i,0) {$C_\i$};
+      \draw[flecha] (t\i) -- (c\i);
+    }
+    \foreach \i/\j in {1/2,2/3,3/4,4/5} \draw[flecha, acento] (c\i) -- (c\j);
+    \node[above] at (3,1.8) {Cifrado: en cadena};
+    \begin{scope}[xshift=70mm]
+      \foreach \i in {1,...,5}{
+        \node[draw, fill=azul!12, inner sep=1pt, minimum size=6mm] (d\i) at (\i,1.4) {$C_\i$};
+        \node[circle, draw, fill=black!8, inner sep=1pt, minimum size=6mm] (u\i) at (\i,0) {$T_\i$};
+        \draw[flecha] (d\i) -- (u\i);
+      }
+      \foreach \i/\j in {1/2,2/3,3/4,4/5} \draw[flecha, acento] (d\i) -- (u\j);
+      \node[above] at (3,1.8) {Descifrado: local};
+      \node[draw=acento, very thick, circle, minimum size=7mm] at (d3) {};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Difusión asimétrica (equivalente a la figura 13 de~\cite{hua2018}). Si $C_3$ está dañado, al descifrar solo resultan afectados $T_3$ y $T_4$.}
+  \label{fig:asimetria}
+\end{figure}
+
+En el ejemplo anterior, si el píxel cifrado $C_2 = 7$ llega dañado como $0$, al descifrar se obtiene $T_2 = (0 - 1 - 10) \bmod 16 = 5$ y $T_3 = (4 - 0 - 6) \bmod 16 = 14$, ambos erróneos, pero $T_4 = 9$ y $T_1 = 5$ siguen siendo correctos.
+
+Con dos rondas, un píxel cifrado dañado produce dos píxeles erróneos al deshacer la difusión de la segunda ronda; la permutación inversa los lleva a posiciones alejadas entre sí, y la difusión inversa de la primera ronda vuelve a duplicar el daño. El resultado son unos cuatro píxeles erróneos \textbf{dispersos} por la imagen, en lugar de una región compacta. Ese patrón se parece a un ruido impulsivo y se puede atenuar con un filtro de mediana, como se comprueba en la sección~\ref{sec:robustez}.

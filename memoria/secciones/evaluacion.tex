@@ -1,14 +1,135 @@
-\section{Evaluación experimental}
-\pendiente{resultados del paper frente a nuestra reproducción.}
+\section{Evaluación experimental}\label{sec:evaluacion}
+
+Esta sección compara los resultados del artículo con los de nuestra reproducción. El artículo evalúa el esquema en MATLAB sobre 20 cortes de TAC de $512\times512$ píxeles y 16 bits del conjunto \emph{SPIE-AAPM Lung CT Challenge}, en un procesador Intel Core i5-3320M~\cite{hua2018}. Nosotros hemos usado la implementación en Python descrita en la sección~\ref{sec:implementacion} y tres imágenes de libre distribución: una TAC de $128\times128$ píxeles y 16 bits (\texttt{CT\_small.dcm}, de \texttt{pydicom}), que es la imagen principal de todos los experimentos; una resonancia magnética (RM) de $64\times64$ y 16 bits (\texttt{MR\_small.dcm}), y el maniquí de Shepp-Logan de $200\times200$ y 8 bits, de \texttt{scikit-image}.
+Todas las cifras propias se generan con el script \texttt{memoria/\allowbreak scripts/\allowbreak experimentos.py}, que importa la implementación sin modificarla y fija las semillas aleatorias para que los resultados sean reproducibles. Como las imágenes, su tamaño y el lenguaje son distintos, no se espera obtener exactamente los mismos números, sino el mismo comportamiento. Salvo que se indique otra cosa, los resultados son de MIE-MA.
 
 \subsection{Aleatoriedad del texto cifrado}
-\pendiente{}
+
+La figura~\ref{fig:cifrado} muestra las tres imágenes de prueba, sus versiones cifradas y los histogramas de ambas. Las imágenes originales concentran sus valores en pocos niveles; los textos cifrados tienen un aspecto de ruido y su histograma es prácticamente plano. En los tres casos el descifrado recupera la imagen original bit a bit.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{cifrado_histogramas.pdf}
+  \caption{Imágenes originales, textos cifrados con MIE-MA y sus histogramas (256 intervalos). Experimento propio.}
+  \label{fig:cifrado}
+\end{figure}
+
+Para cuantificarlo se usa la entropía de Shannon $H = -\sum_i p_i \log_2 p_i$, calculada como en el artículo sobre un histograma de 256 intervalos, de modo que el máximo es 8 para cualquier profundidad de bits (tabla~\ref{tab:entropia}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    & Imagen & Original & MIE-BX & MIE-MA \\ \midrule
+    Artículo & 8 bits & 4,2051 / 5,2431 & 7,9977 & 7,9969 \\
+             & 16 bits & 5,6775 / 5,7915 & 7,9994 & 7,9994 \\ \midrule
+    Nuestro  & Phantom, 8 bits ($200\times200$) & 1,3985 & 7,9954 & 7,9960 \\
+             & TAC, 16 bits ($128\times128$) & 2,1568 & 7,9888 & 7,9883 \\
+             & RM, 16 bits ($64\times64$) & 2,2327 & 7,9608 & 7,9592 \\ \bottomrule
+  \end{tabular}
+  \caption{Entropía (máximo 8) de las imágenes originales y cifradas. En el artículo, cada variante se probó sobre una imagen original distinta.}
+  \label{tab:entropia}
+\end{table}
+
+Nuestros valores son algo menores que los del artículo, y tanto más cuanto menor es la imagen. No es un defecto del cifrado, sino del estimador: con 16\,900 píxeles (TAC) o 4\,356 (RM) repartidos en 256 intervalos, el histograma de una secuencia perfectamente uniforme también fluctúa y su entropía estimada queda por debajo de 8. Con las imágenes de $512\times512$ del artículo, el efecto es mucho menor.
 
 \subsection{Sensibilidad de la clave y ataques}
-\pendiente{}
+
+\paragraph{Sensibilidad de la clave.} El artículo mide la diferencia entre dos imágenes con el NBCR (\emph{Number of Bit Change Rate}): el porcentaje de bits distintos entre ambas, cuyo valor ideal para dos imágenes independientes es el 50\%. Se cifra la misma imagen con dos claves que difieren en un solo bit y se calcula el NBCR entre los dos textos cifrados; después se descifra un mismo texto cifrado con las dos claves y se calcula el NBCR entre los dos resultados. Repitiendo el experimento para cada uno de los 256 bits de la clave se obtiene la figura~\ref{fig:clave_nbcr}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{sensibilidad_clave.pdf}
+  \caption{NBCR al cambiar cada uno de los 256 bits de la clave, entre los textos cifrados (izquierda) y entre los descifrados (derecha). TAC de 16 bits, MIE-MA. Experimento propio, equivalente a la figura 10 de~\cite{hua2018}.}
+  \label{fig:clave_nbcr}
+\end{figure}
+
+Todos los valores están entre el 49,54\% y el 50,48\% al cifrar y entre el 49,22\% y el 50,57\% al descifrar, igual que en el artículo: cambiar un solo bit de la clave produce un resultado completamente distinto. Para que la comparación entre textos cifrados mida solo el efecto de la clave, en nuestro experimento los dos cifrados usan el mismo marco aleatorio; si no, la diferencia se debería al marco.
+
+\paragraph{Texto claro elegido.} Para resistir un ataque de texto claro elegido, el esquema se apoya en la inserción aleatoria: cifrar dos veces la misma imagen con la misma clave debe dar textos cifrados sin relación. En nuestra reproducción, el NBCR entre dos cifrados de la misma TAC con la misma clave es del 49,96\%, el valor esperado para dos imágenes independientes.
+
+\paragraph{Ataque diferencial.} La resistencia a ataques diferenciales se mide cifrando dos imágenes que difieren en un solo bit y comparando los textos cifrados con dos métricas~\cite{wu2011}. El NPCR (\emph{Number of Pixel Change Rate}) es el porcentaje de píxeles distintos y el UACI (\emph{Unified Average Changing Intensity}) es la diferencia media de intensidad, normalizada por el valor máximo. Para dos imágenes aleatorias independientes de 16 bits, los valores esperados son NPCR $= 99{,}9985\%$ y UACI $= 33{,}3338\%$. La tabla~\ref{tab:diferencial} muestra que nuestra reproducción coincide con el artículo.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Prueba (16 bits) & Esperado & Artículo (20 TAC) & Nuestro \\ \midrule
+    NBCR, misma imagen y misma clave & 50\% & $\approx$ 50\% & 49,96\% \\
+    NPCR, imágenes con 1 bit de diferencia & 99,9985\% & 99,9974--99,9996\% & 100\% \\
+    UACI, imágenes con 1 bit de diferencia & 33,3338\% & 33,2857--33,3911\% & 33,48\% \\ \bottomrule
+  \end{tabular}
+  \caption{Pruebas de texto claro elegido y diferencial (MIE-MA). Los rangos del artículo corresponden a su tabla 4.}
+  \label{tab:diferencial}
+\end{table}
+
+El NPCR del 100\% no contradice el valor esperado: con $130\times130$ píxeles (la imagen con su marco), el número esperado de píxeles iguales por azar es $16\,900\cdot 2^{-16} \approx 0{,}26$, así que lo normal es que no coincida ninguno. En la sección~\ref{sec:analisis} se muestra que estos valores ideales dependen por completo del marco aleatorio.
 
 \subsection{Eficiencia}
-\pendiente{}
 
-\subsection{Robustez frente a ruido y pérdida de datos}
-\pendiente{}
+La tabla~\ref{tab:tiempos} reúne los tiempos de cifrado del artículo y los nuestros. Según el artículo, MIE-MA es el esquema más rápido de todos los comparados y, frente a AES, la diferencia es de más de dos órdenes de magnitud. Además, su tabla 6 muestra que el tiempo de MIE no varía con la profundidad de bits (unos 0,105\,s para $512\times512$ con 8, 16, 24 o 32 bits), mientras que el de AES crece de forma proporcional a ella.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Imagen de 16 bits & MIE-MA & MIE-BX & AES-CBC \\ \midrule
+    \multicolumn{4}{@{}l}{\emph{Artículo (MATLAB, Intel Core i5-3320M)}} \\
+    $256\times256$ & 24,8 ms & 116,6 ms & 6\,829,9 ms \\
+    $512\times512$ & 105,3 ms & 468,7 ms & 27\,215,3 ms \\ \midrule
+    \multicolumn{4}{@{}l}{\emph{Nuestro (MIE en Python con NumPy; AES con OpenSSL)}} \\
+    $64\times64$   & 4,9 ms  & 4,4 ms  & 0,03 ms \\
+    $128\times128$ & 16,8 ms & 15,8 ms & 0,10 ms \\
+    $256\times256$ & 62,2 ms & 57,9 ms & 0,27 ms \\ \bottomrule
+  \end{tabular}
+  \caption{Tiempo de cifrado. Los valores del artículo proceden de su tabla 5.}
+  \label{tab:tiempos}
+\end{table}
+
+Nuestros tiempos confirman que el coste de MIE crece de forma lineal con el número de píxeles: multiplicar por cuatro el número de píxeles multiplica el tiempo por algo menos de cuatro. En Python, MIE-BX y MIE-MA tardan prácticamente lo mismo, porque ambas operaciones cuestan igual y el tiempo está dominado por el bucle de la difusión. La diferencia de casi cinco veces que observa el artículo entre ambas variantes se debe al entorno MATLAB. Los valores absolutos no son comparables con los del artículo (otro lenguaje y otro procesador), pero sí lo es la comparación con AES, que se discute en la sección~\ref{sec:analisis}: con una implementación moderna, \textbf{AES es más de 200 veces más rápido que nuestro MIE}, justo al contrario de lo que indica el artículo.
+
+\subsection{Robustez frente a ruido y pérdida de datos}\label{sec:robustez}
+
+Para medir la robustez se daña el texto cifrado, se descifra y se calcula la relación señal-ruido de pico entre la imagen original y la descifrada,
+\begin{equation}
+  \text{PSNR} = 10 \log_{10} \frac{(2^b - 1)^2}{\text{MSE}} \ \text{dB},
+\end{equation}
+donde MSE es el error cuadrático medio. Cuanto mayor es el PSNR, más se parece la imagen descifrada a la original; si son idénticas, el PSNR es infinito. Se reproducen los dos experimentos del artículo:
+\begin{itemize}
+  \item \textbf{Ruido sal y pimienta}: un porcentaje de los píxeles del texto cifrado, elegidos al azar, se pone a $0$ o al valor máximo.
+  \item \textbf{Pérdida de datos}: el texto cifrado se convierte en una secuencia recorriéndolo por columnas, se pone a cero el porcentaje inicial de la secuencia y se vuelve a la forma de imagen.
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabular}{@{}llcccc@{\hspace{18pt}}cccc@{}}
+    \toprule
+    & & \multicolumn{4}{c}{Ruido sal y pimienta (\%)} & \multicolumn{4}{c}{Pérdida de datos (\%)} \\
+    \cmidrule(r{18pt}){3-6} \cmidrule{7-10}
+    Esquema & & 0,01 & 0,1 & 1 & 5 & 0,01 & 0,1 & 1 & 5 \\ \midrule
+    MIE-MA  & Art. & 41,40 & 30,93 & 21,18 & 14,32 & 44,82 & 33,97 & 24,02 & 17,16 \\
+            & Nues. & 37,93 & 30,13 & 19,05 & 12,22 & 39,30 & 31,88 & 21,94 & 15,00 \\
+    MIE-BX  & Art. & 41,50 & 31,11 & 21,20 & 14,36 & 45,63 & 34,02 & 23,90 & 17,08 \\
+            & Nues. & 44,60 & 26,74 & 18,21 & 12,13 & 39,87 & 32,55 & 21,91 & 14,99 \\
+    AES-CBC & Art. & 33,75 & 24,78 & 14,93 & 9,39 & 44,24 & 35,04 & 25,23 & 18,25 \\
+            & Nues. & 37,13 & 22,26 & 16,14 & 9,33 & 33,91 & 24,84 & 16,23 & 14,46 \\
+    AES-CFB & Art. & 33,74 & 24,74 & 15,01 & 9,35 & 42,90 & 36,45 & 26,89 & 19,94 \\
+            & Nues. & $\infty$ & 24,67 & 15,66 & 9,23 & 33,03 & 24,95 & 16,21 & 14,31 \\
+    AES-ECB & Art. & 34,28 & 24,38 & 15,22 & 9,49 & 45,21 & 35,12 & 25,24 & 18,25 \\
+            & Nues. & 34,42 & 28,02 & 16,36 & 9,66 & 34,70 & 25,99 & 16,81 & 17,06 \\ \bottomrule
+  \end{tabular}
+  \caption{PSNR (dB) tras dañar el texto cifrado. «Art.»: tablas 7 y 8 de~\cite{hua2018}; «Nues.»: nuestra reproducción sobre la TAC de $128\times128$. El valor $\infty$ indica que, con tan pocos píxeles, el ruido no llegó a alterar ningún dato.}
+  \label{tab:psnr}
+\end{table}
+
+\paragraph{Ruido.} Con ruido sal y pimienta, MIE obtiene en general un PSNR superior al de los tres modos de AES, tanto en el artículo como en nuestra reproducción; la ventaja es clara a partir del 0,5\%. La única excepción en nuestros datos es MIE-BX al 0,1\%, que queda por debajo de AES-ECB. La explicación está en la difusión asimétrica (sección~\ref{sec:asimetria}): cada píxel cifrado alterado produce unos cuatro píxeles erróneos en la imagen descifrada, mientras que con AES altera un bloque completo de 16 bytes (ocho píxeles de 16 bits) y, en CBC y CFB, también el bloque siguiente, en todo o en parte.
+
+\paragraph{Pérdida de datos.} Aquí los resultados difieren. En el artículo, los tres modos de AES obtienen un PSNR superior al de MIE a partir del 0,05\% de pérdida, y el propio texto lo reconoce (\emph{«as the three AES work modes encrypt data bit by bit, they can achieve the highest PSNRs»}), aunque en el resumen y en las conclusiones afirma que MIE tiene mejor robustez frente a la pérdida de datos. En nuestra reproducción, en cambio, MIE gana hasta el 1\%. La diferencia se explica por el orden de recorrido: nuestro script borra el principio de la secuencia recorrida por columnas, pero AES procesa los bytes por filas. Para AES, por tanto, la pérdida no es un fragmento contiguo, sino uno o dos píxeles al principio de cada fila, lo que daña un bloque distinto en cada fila y multiplica los píxeles erróneos. Con una pérdida contigua en el orden de AES, como parece ser la del artículo, AES solo pierde la región afectada (más, como mucho, un bloque), mientras que MIE convierte cada píxel cifrado perdido en dos a cuatro píxeles erróneos; de ahí que en el artículo gane AES.
+
+\paragraph{Más allá del PSNR.} El PSNR mide cuánto error hay, no dónde está. La figura~\ref{fig:problema} (sección~\ref{sec:problema}) muestra el experimento de la figura 14 del artículo: con un 2\% de pérdida en el centro del texto cifrado, el PSNR de AES y de MIE es parecido (en torno a 19\,dB), pero AES pierde por completo una región de la imagen y MIE reparte el error en píxeles sueltos. Ese error disperso se parece a un ruido impulsivo y un filtro de mediana de $3\times3$, que sustituye cada píxel por la mediana de su vecindario, lo elimina casi por completo: el PSNR sube a 69,5\,dB. Con AES no hay ningún vecino correcto del que recuperar la información.
+
+En resumen, la ventaja de MIE no es que produzca menos error, sino que lo \textbf{dispersa}, y eso permite recuperar una imagen útil después de descifrar. El filtro de mediana es un postprocesado que hace el receptor, no forma parte del esquema y tiene un coste: suaviza los bordes y puede borrar detalles de uno o dos píxeles, así que la imagen reparada no debería sustituir a la original para el diagnóstico.

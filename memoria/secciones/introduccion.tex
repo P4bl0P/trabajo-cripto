@@ -1,4 +1,41 @@
 \section{Introducción}
-\pendiente{contexto: privacidad de la imagen médica, marco legal y casos reales de filtración.}
 
-\pendiente{formatos de imagen médica y número de bits por píxel.}
+\subsection{Contexto: la imagen médica como dato sensible}
+
+La radiología digital ha convertido la imagen médica en un dato que se almacena, se copia y se transmite constantemente: del equipo de adquisición al sistema de archivo del hospital (PACS, \emph{Picture Archiving and Communication System}), de ahí a la estación de trabajo del radiólogo y, cada vez más, a otros centros, a servicios de telemedicina o a proveedores en la nube. Cada uno de esos saltos es una oportunidad de exposición.
+
+El marco legal europeo trata estos datos con especial cuidado. El Reglamento General de Protección de Datos clasifica los datos relativos a la salud como \emph{categoría especial} (art.~9) y exige medidas técnicas apropiadas al riesgo, entre las que cita expresamente el cifrado de datos personales (art.~32)~\cite{rgpd}. En Estados Unidos, la norma HIPAA impone obligaciones parecidas a los proveedores sanitarios.
+
+La amenaza no es teórica. En septiembre de 2019, una investigación de ProPublica y la cadena alemana Bayerischer Rundfunk encontró 187 servidores de imagen médica en Estados Unidos accesibles desde Internet sin ningún tipo de protección, con radiografías, resonancias y tomografías de más de cinco millones de pacientes~\cite{propublica}. Muchas de esas imágenes llevaban asociados el nombre, la fecha de nacimiento o el motivo de la prueba. El problema de fondo era que la información viajaba y se almacenaba en claro.
+
+\subsection{Particularidades de la imagen médica}
+
+Cifrar una imagen médica no es igual que cifrar una fotografía. La diferencia principal está en la \emph{profundidad de bits}: una imagen en escala de grises corriente usa 8 bits por píxel (256 niveles), pero una tomografía computarizada (TAC) necesita representar valores en unidades Hounsfield, aproximadamente de $-1000$ (aire) a más de $+3000$ (hueso denso o metal), y por eso se almacena normalmente con 12 bits útiles dentro de 16. Los formatos de imagen médica admiten tipos todavía más amplios (tabla~\ref{tab:formatos}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Formato & Extensión & Tipos de dato del píxel \\ \midrule
+    ANALYZE & \texttt{.img}, \texttt{.hdr} & enteros de 8 a 32 bits, reales de 32 y 64 bits, complejos de 64 bits \\
+    NIfTI   & \texttt{.nii} & enteros de 8 a 64 bits, reales de 32 a 128, complejos de 64 a 256 \\
+    MINC    & \texttt{.mnc} & enteros de 8 a 32 bits, reales y complejos de 32 y 64 bits \\
+    DICOM   & \texttt{.dcm} & enteros de 8 y 16 bits (32 solo para dosis de radioterapia) \\ \bottomrule
+  \end{tabular}
+  \caption{Formatos habituales de imagen médica digital (adaptada de la tabla~1 de~\cite{hua2018}).}
+  \label{tab:formatos}
+\end{table}
+
+Además, un solo estudio puede generar cientos o miles de cortes de alta resolución, así que el cifrado tiene que ser eficiente. Y como la imagen se usa para diagnosticar, importa qué ocurre cuando el texto cifrado sufre algún daño: un error que destruya una región entera de la imagen puede borrar justo la lesión que se buscaba.
+
+\subsection{Objetivo y estructura del trabajo}
+
+Este trabajo estudia el artículo de Hua, Yi y Zhou \emph{«Medical image encryption using high-speed scrambling and pixel adaptive diffusion»}~\cite{hua2018}, que propone un esquema de cifrado de imagen médica pensado para esas dos necesidades: funcionar de forma eficiente con cualquier profundidad de bits y ser robusto frente a ruido y pérdida de datos en el texto cifrado. Los objetivos han sido:
+\begin{enumerate}
+  \item Explicar el esquema con detalle, incluyendo ejemplos numéricos resueltos.
+  \item Reproducir sus experimentos con una implementación propia y comparar los resultados con los publicados.
+  \item Analizar críticamente el esquema y la forma en que el artículo lo evalúa.
+\end{enumerate}
+
+Tras describir el problema (sección~\ref{sec:problema}) y el esquema (sección~\ref{sec:esquema}), se presentan la evaluación experimental (sección~\ref{sec:evaluacion}), el análisis crítico (sección~\ref{sec:analisis}), la implementación y su manual de uso (secciones~\ref{sec:implementacion} y~\ref{sec:manual}) y las conclusiones (sección~\ref{sec:conclusiones}). Se dan por conocidos los contenidos vistos en clase: cifrados de bloque y sus modos de operación, los principios de confusión y difusión y los fundamentos de los sistemas caóticos.

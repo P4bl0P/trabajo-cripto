@@ -1,2 +1,27 @@
-\section{Manual de instalación y uso}
-\pendiente{requisitos, instalación, ejecución y uso de la aplicación.}
+\section{Manual de instalación y uso}\label{sec:manual}
+
+\paragraph{Requisitos e instalación.} La aplicación necesita Python 3.10 o superior y funciona en Linux, macOS y Windows. Sus dependencias (Streamlit, NumPy, Matplotlib, Pillow, \texttt{pydicom} y \texttt{scikit-image}) están en \texttt{demo/requirements.txt}. Se recomienda instalarlas en un entorno virtual:
+\begin{verbatim}
+git clone https://github.com/P4bl0P/trabajo-cripto.git
+cd trabajo-cripto/demo
+python -m venv .venv
+source .venv/bin/activate        # En Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+streamlit run app.py
+\end{verbatim}
+La última orden abre la aplicación en el navegador, en \texttt{http://localhost:8501}. Cada cambio en los controles vuelve a cifrar y descifrar la imagen; con las imágenes de ejemplo, el resultado aparece en menos de un segundo.
+
+\paragraph{Barra lateral.} Contiene la configuración común: la \textbf{imagen} (una TAC o una resonancia DICOM de 16 bits, el maniquí de Shepp-Logan de 8 bits o una imagen propia en \texttt{.dcm}, \texttt{.png} o \texttt{.jpg}), la \textbf{variante} (MIE-MA o MIE-BX) y la \textbf{clave}, de 64 dígitos hexadecimales, con un botón para generar una aleatoria. Si la clave no tiene el formato correcto, la aplicación lo indica y no cifra.
+
+\paragraph{Pestaña 1: cifrado e histogramas.} Muestra la imagen original, la cifrada y la descifrada, los tiempos de cifrado y descifrado, la entropía y los histogramas de la original y de la cifrada. Un mensaje confirma si el descifrado coincide bit a bit con la original.
+
+\paragraph{Pestaña 2: pruebas de seguridad.} Un control deslizante invierte uno de los 256 bits de la clave; la aplicación descifra con esa clave alterada y calcula el NBCR respecto al descifrado correcto, que debe rondar el 50\%. El botón \emph{Ejecutar pruebas de ataque} cifra otra vez la misma imagen con la misma clave (NBCR entre ambos cifrados) y cifra la imagen con un bit cambiado en el píxel central (NPCR y UACI).
+
+\paragraph{Pestaña 3: robustez.} Permite elegir el tipo de daño (ruido sal y pimienta o pérdida de un cuadrado central) y su porcentaje, entre el 0,1\% y el 10\%, y muestra el texto cifrado dañado, la imagen descifrada a partir de él y su PSNR.
+
+\paragraph{Experimentos de la memoria.} Desde la raíz del repositorio, estas órdenes regeneran las figuras de \texttt{memoria/figs/} y los resultados numéricos de \texttt{memoria/tablas/}:
+\begin{verbatim}
+pip install -r memoria/scripts/requirements.txt
+python memoria/scripts/experimentos.py
+\end{verbatim}
+Las semillas están fijadas, así que los resultados son reproducibles salvo los tiempos. La memoria y las diapositivas se compilan con \texttt{tectonic} desde sus carpetas.

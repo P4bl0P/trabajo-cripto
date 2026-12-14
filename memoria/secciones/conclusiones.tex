@@ -1,2 +1,27 @@
-\section{Conclusiones y problemas abiertos}
-\pendiente{}
+\section{Conclusiones y problemas abiertos}\label{sec:conclusiones}
+
+\subsection{Conclusiones}
+
+El esquema de Hua, Yi y Zhou cumple los dos objetivos prácticos que se propone. Al trabajar sobre el valor completo del píxel, el mismo algoritmo cifra imágenes de cualquier profundidad de bits con un coste lineal en el número de píxeles, y descifra sin pérdida. Gracias a la asimetría entre la difusión y su inversa, un daño en el texto cifrado se traduce en errores dispersos en la imagen descifrada, que se pueden reparar con un filtro sencillo, en lugar de en la pérdida de regiones completas que produce un cifrado de bloque.
+
+Nuestra reproducción, hecha con una implementación propia y con imágenes distintas a las del artículo, confirma sus resultados de aleatoriedad del texto cifrado, sensibilidad de la clave, resistencia al texto claro elegido y robustez frente al ruido impulsivo.
+
+El análisis crítico, sin embargo, matiza varias de sus conclusiones:
+\begin{itemize}
+  \item Los valores ideales del test diferencial se deben al marco aleatorio y no a la difusión. Con el marco fijo, MIE-BX es lineal y apenas propaga las diferencias, y MIE-MA lo hace de forma insuficiente. Toda la seguridad frente a ataques diferenciales y de texto claro elegido descansa en que el marco sea realmente aleatorio.
+  \item La ventaja de velocidad frente a AES se debe a que se comparó con una implementación de AES en MATLAB; con AES-NI, AES es más de dos órdenes de magnitud más rápido.
+  \item Según la propia tabla 8 del artículo, frente a una pérdida de datos contigua AES obtiene un PSNR mayor; la ventaja de MIE es que el error queda disperso y se puede filtrar, no que sea menor.
+  \item El esquema no protege la integridad de la imagen, y su robustez hace precisamente que una manipulación del texto cifrado pase desapercibida.
+\end{itemize}
+
+En conjunto, el artículo aporta una idea útil para un caso de uso concreto, la transmisión de imágenes por canales con errores en los que no es posible retransmitir, pero su evaluación sobrestima la seguridad y la eficiencia del esquema. En un sistema sanitario real seguiríamos recomendando un cifrado autenticado estándar.
+
+\subsection{Problemas abiertos}
+
+\begin{itemize}
+  \item \textbf{Análisis de seguridad formal.} El esquema solo se ha evaluado con tests estadísticos. Falta un análisis frente a criptoanálisis diferencial y lineal con el marco conocido o fijado, como el que se ha aplicado a otras difusiones de este tipo~\cite{zhang2017}.
+  \item \textbf{Integridad compatible con la robustez.} Un código de autenticación sobre toda la imagen rechazaría cualquier imagen dañada. Una alternativa sería autenticar por bloques o por regiones, para poder detectar qué zonas se han alterado sin descartar el resto.
+  \item \textbf{Reproducibilidad del generador.} El uso de aritmética en coma flotante obliga a que todas las plataformas calculen el LSS exactamente igual. Una versión en aritmética entera o de punto fijo evitaría el problema.
+  \item \textbf{Generación del marco aleatorio.} El artículo debería especificar que los valores del marco se generen con un generador criptográficamente seguro, ya que la seguridad depende de ellos.
+  \item \textbf{Extensión a vídeo y volúmenes.} Los propios autores proponen aplicar el esquema a vídeo médico; también sería natural extenderlo a volúmenes 3D, cifrando a la vez todos los cortes de un estudio.
+\end{itemize}

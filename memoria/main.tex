@@ -6,12 +6,31 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
 \usepackage[hidelinks]{hyperref}
 \graphicspath{{figs/}}
 
 % Marca para el contenido que falta por escribir
 \newcommand{\pendiente}[1]{\textcolor{black!50}{\textit{Pendiente: #1}}}
+
+% Colores de los diagramas (los mismos que en la presentación)
+\definecolor{azul}{RGB}{51,51,178}
+\definecolor{acento}{RGB}{190,0,0}
+\definecolor{cA}{HTML}{9DB9D5}
+\definecolor{cB}{HTML}{E86C7A}
+\definecolor{cC}{HTML}{A8CF45}
+\definecolor{cD}{HTML}{F2F2F2}
+\tikzset{
+  bloque/.style={draw=azul, thick, rounded corners=2pt, minimum height=8mm, minimum width=19mm, align=center, font=\footnotesize, fill=azul!6},
+  flecha/.style={-{Stealth[length=2mm]}, thick, azul},
+  celda/.style={draw=black!60, minimum size=7mm, inner sep=0pt, font=\scriptsize},
+}
 
 \title{Cifrado de imágenes médicas con \emph{high-speed scrambling} y \emph{pixel adaptive diffusion}}
 \author{Pablo Pérez Mojarro \and Alejandro León Martín Lama}
@@ -37,9 +56,10 @@
 \pagenumbering{roman}
 
 \begin{abstract}
-  \pendiente{resumen del trabajo (unas 150 palabras).}
+Las imágenes médicas son datos personales especialmente protegidos y, a diferencia de las fotografías corrientes, suelen usar 12, 16 o más bits por píxel. Esta memoria estudia el esquema de cifrado de Hua, Yi y Zhou (2018), que combina una inserción de datos aleatorios con dos rondas de \emph{high-speed scrambling} y \emph{pixel adaptive diffusion}, en dos variantes: MIE-BX (XOR) y MIE-MA (suma modular). Se explica el esquema con ejemplos resueltos, se reproducen sus experimentos con una implementación propia en Python sobre imágenes DICOM de 16 bits y se comparan los resultados con los del artículo. La reproducción confirma la aleatoriedad del texto cifrado, la sensibilidad de la clave y la robustez frente a ruido y pérdida de datos. Sin embargo, el análisis crítico muestra que los valores ideales del test diferencial se deben al marco aleatorio y no a la difusión, que la ventaja de velocidad desaparece frente a AES con aceleración hardware y que el esquema no protege la integridad de la imagen.
 \end{abstract}
 
+\setcounter{tocdepth}{1}
 \tableofcontents
 \newpage
 \pagenumbering{arabic}

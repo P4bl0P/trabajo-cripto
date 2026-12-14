@@ -1,2 +1,22 @@
-\section{Implementación}
-\pendiente{arquitectura de la demo y decisiones de implementación relevantes.}
+\section{Implementación}\label{sec:implementacion}
+
+Para reproducir el artículo y para la demostración de la exposición se ha implementado el esquema completo en Python, junto con una aplicación web interactiva. El código está en la carpeta \texttt{demo/} del repositorio y se organiza en tres módulos: \texttt{mie\_crypto.py} contiene el esquema (generador LSS, distribución de clave, construcción de $\mathbf{S}$, \emph{scrambling}, difusión en sus dos variantes y sus inversas); \texttt{metrics.py}, las métricas de evaluación y la simulación de daños en el texto cifrado; y \texttt{app.py}, la interfaz web en Streamlit (sección~\ref{sec:manual}). Los experimentos de esta memoria se generan con un script aparte, \texttt{memoria/\allowbreak scripts/\allowbreak experimentos.py}, que importa esos módulos sin modificarlos y añade las comparaciones con AES mediante la biblioteca \texttt{cryptography}, que usa OpenSSL.
+
+\subsection{Decisiones de implementación}
+
+\paragraph{Representación y clave.} Las imágenes se manejan como matrices de NumPy de enteros de 64 bits, lo bastante amplios para cualquier profundidad de hasta 32 bits sin desbordamientos. La profundidad de bits $b$ es un parámetro de las funciones de cifrado, y la difusión trabaja módulo $F = 2^b$: el mismo código cifra imágenes de 8 y de 16 bits, que es la propiedad central del esquema. La clave se introduce como 64 dígitos hexadecimales y se divide en los seis campos de la figura~\ref{fig:clave}; la aplicación permite generar claves aleatorias con el módulo \texttt{secrets} de Python, que es criptográficamente seguro.
+
+\paragraph{Orden de recorrido.} La difusión recorre la imagen por columnas. En NumPy basta con aplanar la matriz en orden de columnas (\emph{orden Fortran}) para obtener directamente la secuencia $k = 1, \dots, MN$ de las ecuaciones~\eqref{eq:bx} y~\eqref{eq:ma}.
+
+\paragraph{Cifrado secuencial y descifrado vectorizado.} El cifrado de la difusión es necesariamente un bucle, porque cada $C_k$ necesita el $C_{k-1}$ recién calculado. El descifrado, en cambio, se implementa con operaciones vectorizadas sobre la matriz completa, porque cada $T_k$ depende solo de valores del texto cifrado, que ya se conocen. Es otra consecuencia de la asimetría de la sección~\ref{sec:asimetria}: el descifrado de la difusión es paralelizable y el cifrado no. El \emph{scrambling} se vectoriza por columnas de $\mathbf{S}$: cada círculo se desplaza con una sola operación.
+
+\paragraph{Imágenes de entrada.} Los ficheros DICOM se leen con \texttt{pydicom}; si contienen valores negativos, se desplazan para que el mínimo sea 0 y se recortan al rango $[0, 65\,535]$ antes de cifrarlos como imágenes de 16 bits. Las imágenes PNG y JPEG se convierten a escala de grises de 8 bits y se reducen a $256\times256$ píxeles como máximo, para que la demostración responda al momento.
+
+\subsection{Diferencias con el artículo}
+
+Al revisar la implementación frente al artículo hemos encontrado tres diferencias menores, que no afectan a los resultados pero conviene documentar:
+\begin{itemize}
+  \item \textbf{Desplazamiento de las filas de $\mathbf{S}$.} El algoritmo 1 del artículo, traducido a índices desde 0, desplaza cada fila de $\mathbf{J}$ en $I(i)+1$ posiciones; nuestra implementación la desplaza en $I(i)$. Cada fila sigue siendo una permutación, que es lo único que requiere el \emph{scrambling}, así que el esquema es igual de válido, pero no produce exactamente los mismos textos cifrados que la versión del artículo.
+  \item \textbf{Generador del marco aleatorio.} Los valores del marco se generan con el módulo \texttt{random} de NumPy, que no es un generador criptográfico. Basta para la demostración, pero, como la seguridad del esquema depende del marco (sección~\ref{sec:analisis}), una implementación real debería usar un generador criptográficamente seguro.
+  \item \textbf{Pérdida de datos.} La aplicación simula la pérdida poniendo a cero un cuadrado central, como en la figura 14 del artículo. El experimento de su tabla 8, que pone a cero el principio de la secuencia de datos, se ha reproducido en el script de experimentos.
+\end{itemize}
