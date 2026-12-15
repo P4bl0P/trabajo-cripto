@@ -1,7 +1,7 @@
 \section{Evaluación experimental}\label{sec:evaluacion}
 
 Esta sección compara los resultados del artículo con los de nuestra reproducción. El artículo evalúa el esquema en MATLAB sobre 20 cortes de TAC de $512\times512$ píxeles y 16 bits del conjunto \emph{SPIE-AAPM Lung CT Challenge}, en un procesador Intel Core i5-3320M~\cite{hua2018}. Nosotros hemos usado la implementación en Python descrita en la sección~\ref{sec:implementacion} y tres imágenes de libre distribución: una TAC de $128\times128$ píxeles y 16 bits (\texttt{CT\_small.dcm}, de \texttt{pydicom}), que es la imagen principal de casi todos los experimentos; una resonancia magnética (RM) de $64\times64$ y 16 bits (\texttt{MR\_small.dcm}), y el maniquí de Shepp-Logan de $200\times200$ y 8 bits, de \texttt{scikit-image}.
-Todas las cifras propias se generan con el script \texttt{memoria/\allowbreak scripts/\allowbreak experimentos.py}, que importa la implementación sin modificarla y fija las semillas aleatorias para que los resultados sean reproducibles. Como las imágenes, su tamaño y el lenguaje son distintos, no se espera obtener exactamente los mismos números, sino el mismo comportamiento. Salvo que se indique otra cosa, los resultados son de MIE-MA.
+Todas las cifras propias se generan con el script \texttt{memoria/scripts/experimentos.py}, que importa la implementación sin modificarla y fija las semillas aleatorias para que los resultados sean reproducibles. Como las imágenes, su tamaño y el lenguaje son distintos, no se espera obtener exactamente los mismos números, sino el mismo comportamiento. Salvo que se indique otra cosa, los resultados son de MIE-MA.
 
 \subsection{Aleatoriedad del texto cifrado}
 
