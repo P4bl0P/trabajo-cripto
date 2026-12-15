@@ -18,11 +18,14 @@ st.set_page_config(page_title="Demo MIE-BX / MIE-MA", layout="wide")
 DEFAULT_KEY = "5295BA0009046C9825358AE378554C4258C223090F5D14F06E2993D9145A0C59"
 
 
-def to_display(img: np.ndarray) -> np.ndarray:
-    """Normaliza cualquier imagen (8 o 16 bits) a [0, 1] para mostrarla bien."""
+def to_display(img: np.ndarray, ref: np.ndarray | None = None) -> np.ndarray:
+    """Normaliza la imagen a [0, 1] usando el rango de referencia si se indica."""
     arr = img.astype(np.float64)
-    lo, hi = arr.min(), arr.max()
-    return (arr - lo) / (hi - lo) if hi > lo else np.zeros_like(arr)
+    base = ref.astype(np.float64) if ref is not None else arr
+    lo, hi = base.min(), base.max()
+    if hi <= lo:
+        return np.zeros_like(arr)
+    return np.clip((arr - lo) / (hi - lo), 0.0, 1.0)
 
 
 def plot_histogram(img: np.ndarray, bit_depth: int, title: str):
@@ -171,5 +174,5 @@ with tab3:
 
     r1, r2 = st.columns(2)
     r1.image(to_display(corrupted), caption=f"Imagen Cifrada dañada ({ratio_pct:.1f}%)", use_container_width=True)
-    r2.image(to_display(recovered), caption=f"Imagen Descifrada (PSNR = {psnr_val:.2f} dB)", use_container_width=True)
+    r2.image(to_display(recovered, ref=img), caption=f"Imagen Descifrada (PSNR = {psnr_val:.2f} dB)", use_container_width=True)
     st.info("Por la difusión asimétrica, cada píxel cifrado dañado solo afecta a 2 píxeles al descifrar, manteniendo la imagen legible.")
