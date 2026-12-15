@@ -1,6 +1,6 @@
-streamlit>=1.32.0
-numpy>=1.26.0
-matplotlib>=3.8.0
-pillow>=10.0.0
-pydicom>=2.4.0
-scikit-image>=0.22.0
+streamlit>=1.32
+numpy>=1.26
+matplotlib>=3.8
+pillow>=10.0
+pydicom>=2.4
+scikit-image>=0.22

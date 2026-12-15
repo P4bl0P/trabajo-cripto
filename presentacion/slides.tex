@@ -16,10 +16,8 @@
 \institute[Criptografía]{Criptografía · Trabajo G-14}
 \date{Curso 2026/27}
 
-% Colores de los diagramas, a juego con el tema Madrid
 \definecolor{azul}{RGB}{51,51,178}
 \definecolor{acento}{RGB}{190,0,0}
-% Colores de los «círculos» del ejemplo 4x4 (como en la Fig. 6 del paper)
 \definecolor{cA}{HTML}{9DB9D5}
 \definecolor{cB}{HTML}{E86C7A}
 \definecolor{cC}{HTML}{A8CF45}
@@ -36,7 +34,6 @@
   \titlepage
 \end{frame}
 
-% -------------------------------------------------------------------------
 \begin{frame}{Índice}
   \begin{enumerate}
     \item Motivación
@@ -49,7 +46,6 @@
   \end{enumerate}
 \end{frame}
 
-% =========================================================================
 \section{Motivación}
 
 \begin{frame}{Las imágenes médicas son datos especialmente sensibles}
@@ -93,7 +89,6 @@
   \scriptsize Nuestro experimento: TAC de 16 bits cifrada con AES y un 2\,\% del texto cifrado a 0.
 \end{frame}
 
-% =========================================================================
 \section{El esquema propuesto}
 
 \begin{frame}{Visión general}
@@ -169,7 +164,6 @@
   \end{itemize}
   \centering
   \begin{tikzpicture}[every node/.append style={font=\scriptsize}]
-    % S
     \foreach \r/\row in {0/{4,2,3,1},1/{1,4,2,3},2/{2,3,1,4},3/{3,1,4,2}}{
       \foreach \v [count=\c from 0] in \row {
         \ifcase\c \def\col{cA}\or \def\col{cB}\or \def\col{cC}\or \def\col{cD}\fi
@@ -177,7 +171,6 @@
       }
     }
     \node[align=center] at (0.93,-2.75) {$\mathbf{S}$\\ $\mathbf{I}=(3,2,4,1)$\\ $\mathbf{J}=(2,3,1,4)$};
-    % P, coloreada según el círculo al que pertenece cada píxel
     \begin{scope}[shift={(3.1,0)}]
       \foreach \r/\row in {0/{cD,cB,cC,cA},1/{cA,cC,cD,cB},2/{cC,cA,cB,cD},3/{cB,cD,cA,cC}}{
         \foreach \col [count=\c from 0] in \row {
@@ -188,7 +181,6 @@
       \node at (0.93,-2.45) {$\mathbf{P}$};
       \draw[flecha] (2.4,-0.93) -- node[above] {$g$} (3.2,-0.93);
     \end{scope}
-    % T
     \begin{scope}[shift={(6.6,0)}]
       \foreach \r/\row in {0/{23/cD,33/cB,44/cC,14/cA},1/{21/cA,13/cC,34/cD,41/cB},2/{22/cC,32/cA,12/cB,42/cD},3/{24/cB,11/cD,43/cA,31/cC}}{
         \foreach \lab/\col [count=\c from 0] in \row {
@@ -264,7 +256,6 @@
   \end{columns}
 \end{frame}
 
-% =========================================================================
 \section{Demostración en directo}
 
 \begin{frame}{Demo: aplicación web con MIE-BX y MIE-MA}
@@ -273,16 +264,16 @@
     \item Cambiar \alert{1 bit de la clave} y ver que el descifrado no se parece en nada.
     \item Dañar el texto cifrado con ruido o pérdida de datos y medir el PSNR.
   \end{enumerate}
-  \vspace{8pt}
-  \begin{block}{Ejecución}
-    \texttt{cd demo}\\
+  \vspace{6pt}
+  \begin{block}{Ejecución (desde \texttt{demo.zip})}
+    \texttt{unzip demo.zip -d demo \&\& cd demo}\\
+    \texttt{pip install -r requirements.txt}\\
     \texttt{streamlit run app.py}
   \end{block}
-  \vspace{4pt}
+  \vspace{3pt}
   \small Implementación en Python de las dos variantes. Si falla la demo en directo, tenemos un vídeo grabado de respaldo.
 \end{frame}
 
-% =========================================================================
 \section{Resultados}
 
 \begin{frame}{Seguridad: el paper frente a nuestra reproducción}
@@ -396,7 +387,6 @@
   \end{enumerate}
 \end{frame}
 
-% =========================================================================
 \section{Conclusiones}
 
 \begin{frame}{Conclusiones y problemas abiertos}

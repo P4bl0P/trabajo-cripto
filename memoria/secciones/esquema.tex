@@ -61,7 +61,7 @@ Es una combinación de la aplicación logística y la aplicación seno. Su venta
   X_0^i = d_i\,(x_0 + R_i) \bmod 1, \qquad r^i = d_i\,(r + R_i) \bmod 4, \qquad i \in \{1,2\}.
   \label{eq:dist}
 \end{equation}
-Las dos rondas comparten $x_0$ y $r$, pero los campos $d_i$ y $R_i$ las separan, de modo que cada una usa una secuencia caótica diferente. Con el estado $(X_0^i, r^i)$, el LSS genera en la ronda $i$ todo lo que esta necesita: la matriz de permutación $\mathbf{S}$ y la matriz de valores pseudoaleatorios $\mathbf{Q}$ de la difusión. Según el artículo, el espacio de claves es de $2^{256}$. En realidad es menor, porque hay claves equivalentes: sumar una misma cantidad a $x_0$ y $r$ y restarla a $R_1$ y $R_2$ no cambia ninguno de los estados iniciales. Quedan menos de $2^{206}$ claves distintas, que siguen siendo suficientes frente a la búsqueda exhaustiva.
+Las dos rondas comparten $x_0$ y $r$, pero los campos $d_i$ y $R_i$ las separan, de modo que cada una usa una secuencia caótica diferente. Con el estado $(X_0^i, r^i)$, el LSS genera en la ronda $i$ todo lo que esta necesita: la matriz de permutación $\mathbf{S}$ y la matriz de valores pseudoaleatorios $\mathbf{Q}$ de la difusión. Según el artículo, el espacio de claves es de $2^{256}$ (aunque existen claves equivalentes: sumar una constante $\delta$ a $x_0$ y $r$ y restarla a $R_1$ y $R_2$ produce exactamente los mismos estados iniciales en~\eqref{eq:dist}, por lo que el espacio efectivo es menor de $2^{206}$, igualmente inabordable por búsqueda exhaustiva).
 
 \subsection{Inserción de datos aleatorios}
 
@@ -141,7 +141,7 @@ y la permutación inversa usa $r = ((m + S_{1,j} - 1) \bmod M) + 1$, $c = S_{r,j
   \item $P_{33}$: $m = ((3-2-1)\bmod 4)+1 = 1$, $n = S_{1,2} = 2$, luego va a $T_{12}$.
   \item $P_{41}$: $m = ((4-2-1)\bmod 4)+1 = 2$, $n = S_{2,2} = 4$, luego va a $T_{24}$.
 \end{itemize}
-Los cuatro píxeles rojos aparecen en esas posiciones de $\mathbf{T}$ en la figura~\ref{fig:scrambling}. El círculo azul tiene desplazamiento $4 \equiv 0 \pmod 4$, así que sus píxeles no se mueven. En una imagen cuadrada siempre hay exactamente un círculo fijo en cada ronda, el que tiene $S_{1,j} = M$, porque la primera fila de $\mathbf{S}$ contiene todos los valores de 1 a $N$. Sus píxeles no cambian de sitio en esa ronda, pero la difusión sí modifica sus valores.
+Los cuatro píxeles rojos aparecen en esas posiciones de $\mathbf{T}$ en la figura~\ref{fig:scrambling}. El círculo azul tiene desplazamiento $4 \equiv 0 \pmod 4$, así que sus píxeles no se mueven. En una imagen cuadrada siempre hay exactamente un círculo fijo en cada ronda, el que tiene $S_{1,j} = M$; sus píxeles no cambian de sitio en esa ronda, aunque la difusión sí modifica sus valores.
 
 \subsection{Difusión adaptativa de píxeles}
 

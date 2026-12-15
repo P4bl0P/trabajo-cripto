@@ -1,6 +1,6 @@
 \section{Evaluación experimental}\label{sec:evaluacion}
 
-Esta sección compara los resultados del artículo con los de nuestra reproducción. El artículo evalúa el esquema en MATLAB sobre 20 cortes de TAC de $512\times512$ píxeles y 16 bits del conjunto \emph{SPIE-AAPM Lung CT Challenge}, en un procesador Intel Core i5-3320M~\cite{hua2018}. Nosotros hemos usado la implementación en Python descrita en la sección~\ref{sec:implementacion} y tres imágenes de libre distribución: una TAC de $128\times128$ píxeles y 16 bits (\texttt{CT\_small.dcm}, de \texttt{pydicom}), que es la imagen principal de casi todos los experimentos; una resonancia magnética (RM) de $64\times64$ y 16 bits (\texttt{MR\_small.dcm}), que se usa en la prueba de sensibilidad de la clave, y el maniquí de Shepp-Logan de $200\times200$ y 8 bits, de \texttt{scikit-image}.
+Esta sección compara los resultados del artículo con los de nuestra reproducción. El artículo evalúa el esquema en MATLAB sobre 20 cortes de TAC de $512\times512$ píxeles y 16 bits del conjunto \emph{SPIE-AAPM Lung CT Challenge}, en un procesador Intel Core i5-3320M~\cite{hua2018}. Nosotros hemos usado la implementación en Python descrita en la sección~\ref{sec:implementacion} y tres imágenes de libre distribución: una TAC de $128\times128$ píxeles y 16 bits (\texttt{CT\_small.dcm}, de \texttt{pydicom}), que es la imagen principal de casi todos los experimentos; una resonancia magnética (RM) de $64\times64$ y 16 bits (\texttt{MR\_small.dcm}), y el maniquí de Shepp-Logan de $200\times200$ y 8 bits, de \texttt{scikit-image}.
 Todas las cifras propias se generan con el script \texttt{memoria/\allowbreak scripts/\allowbreak experimentos.py}, que importa la implementación sin modificarla y fija las semillas aleatorias para que los resultados sean reproducibles. Como las imágenes, su tamaño y el lenguaje son distintos, no se espera obtener exactamente los mismos números, sino el mismo comportamiento. Salvo que se indique otra cosa, los resultados son de MIE-MA.
 
 \subsection{Aleatoriedad del texto cifrado}
@@ -80,7 +80,7 @@ La tabla~\ref{tab:tiempos} reúne los tiempos de cifrado del artículo y los nue
     \multicolumn{4}{@{}l}{\emph{Artículo (MATLAB, Intel Core i5-3320M)}} \\
     $256\times256$ & 24,8 ms & 116,6 ms & 6\,829,9 ms \\
     $512\times512$ & 105,3 ms & 468,7 ms & 27\,215,3 ms \\ \midrule
-    \multicolumn{4}{@{}l}{\emph{Nuestro (MIE en Python con NumPy; AES con OpenSSL)}} \\
+    \multicolumn{4}{@{}l}{\emph{Nuestro (MIE en Python con NumPy; AES con OpenSSL, procesador Apple Silicon)}} \\
     $64\times64$   & 4,9 ms  & 4,4 ms  & 0,03 ms \\
     $128\times128$ & 16,8 ms & 15,8 ms & 0,10 ms \\
     $256\times256$ & 62,2 ms & 57,9 ms & 0,27 ms \\ \bottomrule
@@ -89,7 +89,7 @@ La tabla~\ref{tab:tiempos} reúne los tiempos de cifrado del artículo y los nue
   \label{tab:tiempos}
 \end{table}
 
-Nuestros tiempos confirman que el coste de MIE crece de forma lineal con el número de píxeles: multiplicar por cuatro el número de píxeles multiplica el tiempo por algo menos de cuatro. En Python, MIE-BX y MIE-MA tardan prácticamente lo mismo, porque ambas operaciones cuestan igual y el tiempo está dominado por el bucle de la difusión. La diferencia de casi cinco veces que observa el artículo entre ambas variantes se debe probablemente al entorno MATLAB. Los valores absolutos no son comparables con los del artículo (otro lenguaje y otro procesador), pero sí lo es la comparación con AES, que se discute en la sección~\ref{sec:analisis}: con una implementación moderna, \textbf{AES es más de 200 veces más rápido que nuestro MIE}, justo al contrario de lo que indica el artículo.
+Nuestros tiempos confirman que el coste de MIE crece de forma lineal con el número de píxeles: multiplicar por cuatro el número de píxeles multiplica el tiempo por algo menos de cuatro. En Python, MIE-BX y MIE-MA tardan prácticamente lo mismo, porque ambas operaciones cuestan igual y el tiempo está dominado por el bucle de la difusión. La diferencia de casi cinco veces que observa el artículo entre ambas variantes probablemente se debe al entorno MATLAB. Los valores absolutos no son comparables con los del artículo (otro lenguaje y otro procesador), pero sí lo es la comparación con AES, que se discute en la sección~\ref{sec:analisis}: con una implementación moderna, \textbf{AES es más de 200 veces más rápido que nuestro MIE}, justo al contrario de lo que indica el artículo.
 
 \subsection{Robustez frente a ruido y pérdida de datos}\label{sec:robustez}
 

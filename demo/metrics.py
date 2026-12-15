@@ -1,65 +1,68 @@
-import math
 import numpy as np
 
 
-def entropy(img: np.ndarray, bit_depth: int = 8) -> float:
-    """Entropía de la información con 256 bins (Ec. 9). Máximo teórico = 8.0."""
-    F = 1 << bit_depth
-    counts, _ = np.histogram(img.ravel(), bins=256, range=(0, F))
-    probs = counts[counts > 0] / img.size
+def entropy(img, bits=8):
+    arr = np.asarray(img, dtype=np.int64).ravel()
+    hist, _ = np.histogram(arr, bins=256, range=(0, 1 << bits))
+    probs = hist[hist > 0] / arr.size
     return float(-np.sum(probs * np.log2(probs)))
 
 
-def nbcr(img1: np.ndarray, img2: np.ndarray, bit_depth: int = 8) -> float:
-    """Number of Bit Change Rate en % (Ec. 10). Ideal ≈ 50%."""
-    xor = np.bitwise_xor(img1.astype(np.int64), img2.astype(np.int64))
-    diff_bits = sum(int(x).bit_count() for x in xor.ravel())
-    total_bits = img1.size * bit_depth
-    return (diff_bits / total_bits) * 100.0
+def flip_key_bit(key_hex, bit_pos):
+    cleaned = key_hex.strip()
+    if bit_pos < 0 or bit_pos >= 256:
+        raise ValueError("La posicion del bit debe estar entre 0 y 255.")
+    val = int(cleaned, 16)
+    flipped = val ^ (1 << (255 - bit_pos))
+    return f"{flipped:064X}"
 
 
-def npcr_uaci(c1: np.ndarray, c2: np.ndarray, bit_depth: int = 8) -> tuple[float, float]:
-    """Métricas de resistencia a ataque diferencial (Ec. 11 y 12)."""
-    L = 1 << bit_depth
-    diff_pixels = np.count_nonzero(c1 != c2)
-    npcr = (diff_pixels / c1.size) * 100.0
+def nbcr(img1, img2, bits=8):
+    a = np.asarray(img1, dtype=np.int64)
+    b = np.asarray(img2, dtype=np.int64)
+    xor_val = np.bitwise_xor(a, b)
+    diff_bits = 0
+    for shift in range(bits):
+        diff_bits += int(np.count_nonzero((xor_val >> shift) & 1))
+    total_bits = a.size * bits
+    return float(100.0 * diff_bits / total_bits)
 
-    abs_diff = np.abs(c1.astype(np.float64) - c2.astype(np.float64))
-    uaci = (np.sum(abs_diff) / ((L - 1) * c1.size)) * 100.0
-    return float(npcr), float(uaci)
+
+def npcr_uaci(img1, img2, bits=8):
+    a = np.asarray(img1, dtype=np.int64)
+    b = np.asarray(img2, dtype=np.int64)
+    max_val = float((1 << bits) - 1)
+    npcr_val = float(100.0 * np.count_nonzero(a != b) / a.size)
+    uaci_val = float(100.0 * np.mean(np.abs(a - b)) / max_val)
+    return npcr_val, uaci_val
 
 
-def psnr(orig: np.ndarray, dec: np.ndarray, bit_depth: int = 8) -> float:
-    """Peak Signal-to-Noise Ratio en dB (Ec. 13 y 14)."""
-    mse = float(np.mean((orig.astype(np.float64) - dec.astype(np.float64)) ** 2))
-    if mse == 0:
+def psnr(orig, dec, bits=8):
+    a = np.asarray(orig, dtype=np.float64)
+    b = np.asarray(dec, dtype=np.float64)
+    mse = float(np.mean((a - b) ** 2))
+    if mse == 0.0:
         return float("inf")
-    max_val = (1 << bit_depth) - 1
-    return 10.0 * math.log10((max_val ** 2) / mse)
+    max_val = float((1 << bits) - 1)
+    return float(10.0 * np.log10((max_val ** 2) / mse))
 
 
-def flip_key_bit(key_hex: str, bit_pos: int) -> str:
-    """Invierte un único bit (0..255) de la clave hexadecimal de 256 bits."""
-    val = int(key_hex, 16) ^ (1 << (255 - bit_pos))
-    return f"{val:064X}"
+def add_salt_pepper(cipher, ratio, bits=8, seed=None):
+    rng = np.random.default_rng(seed)
+    out = np.asarray(cipher, dtype=np.int64).copy()
+    mask = rng.random(out.shape)
+    out[mask < (ratio / 2.0)] = 0
+    out[(mask >= (ratio / 2.0)) & (mask < ratio)] = (1 << bits) - 1
+    return out
 
 
-def add_salt_and_pepper(cipher: np.ndarray, ratio: float, bit_depth: int = 8) -> np.ndarray:
-    """Añade ruido sal y pimienta a un porcentaje (0.0 a 1.0) de píxeles."""
-    noisy = cipher.copy()
-    max_val = (1 << bit_depth) - 1
-    rand = np.random.random(cipher.shape)
-    noisy[rand < ratio / 2] = 0
-    noisy[(rand >= ratio / 2) & (rand < ratio)] = max_val
-    return noisy
-
-
-def add_data_loss(cipher: np.ndarray, ratio: float) -> np.ndarray:
-    """Pone a 0 un cuadrado central equivalente al porcentaje de pérdida (como Fig. 14)."""
-    corrupted = cipher.copy()
-    H, W = cipher.shape
-    side = int(math.sqrt(ratio * H * W))
-    if side > 0:
-        r0, c0 = (H - side) // 2, (W - side) // 2
-        corrupted[r0:r0 + side, c0:c0 + side] = 0
-    return corrupted
+def crop_center(cipher, ratio):
+    out = np.asarray(cipher, dtype=np.int64).copy()
+    h, w = out.shape
+    side = int(np.sqrt(ratio * h * w))
+    if side < 1 and ratio > 0:
+        side = 1
+    r0 = (h - side) // 2
+    c0 = (w - side) // 2
+    out[r0:r0 + side, c0:c0 + side] = 0
+    return out

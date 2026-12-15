@@ -30,7 +30,7 @@ Para medir solo la difusión, hemos repetido el test fijando el marco: los dos c
 
 \subsection{La ventaja de velocidad no se sostiene}
 
-El artículo compara MIE con AES implementado en MATLAB, que tarda 6,8\,s en cifrar una imagen de $256\times256$ píxeles de 16 bits~\cite{hua2018}. Es una implementación muy lenta: la biblioteca OpenSSL, que usa las instrucciones AES de los procesadores actuales, cifra esa misma imagen en modo CBC en unos 0,27\,ms (tabla~\ref{tab:tiempos}). Nuestro MIE en Python tarda unos 60\,ms y el MIE en MATLAB del artículo, unos 25\,ms. Aunque una implementación optimizada de MIE en C sería mucho más rápida que la nuestra, la difusión es intrínsecamente secuencial (cada píxel depende del anterior) y no puede competir con un cifrado de bloque implementado en hardware.
+El artículo compara MIE con AES implementado en MATLAB, que tarda 6,8\,s en cifrar una imagen de $256\times256$ píxeles de 16 bits~\cite{hua2018}. Es una implementación muy lenta: la biblioteca OpenSSL, que aprovecha las instrucciones de aceleración hardware para AES de los procesadores actuales, cifra esa misma imagen en modo CBC en unos 0,27\,ms (tabla~\ref{tab:tiempos}). Nuestro MIE en Python tarda unos 60\,ms y el MIE en MATLAB del artículo, unos 25\,ms. Aunque una implementación optimizada de MIE en C sería mucho más rápida que la nuestra, la difusión es intrínsecamente secuencial (cada píxel depende del anterior) y no puede competir con un cifrado de bloque implementado en hardware.
 
 El argumento de que el coste de MIE no depende de la profundidad de bits es correcto, pero el de AES tampoco depende de ella en el sentido que importa: AES cifra bytes, y una imagen de 16 bits tiene el doble de bytes que una de 8. El coste por byte de AES es constante.
 
@@ -52,7 +52,7 @@ La contrapartida es más grave: \textbf{el esquema no ofrece integridad ni auten
 
 \subsection{Comparativa con otras soluciones}
 
-La tabla~\ref{tab:comparativa} resume cómo se sitúa MIE frente a los modos de AES más relevantes y, en el texto, frente a otros esquemas de cifrado de imagen.
+La tabla~\ref{tab:comparativa} resume cómo se sitúa MIE frente a los modos de AES más relevantes y frente a otros esquemas de cifrado de imagen.
 
 \begin{table}[htbp]
   \centering
@@ -61,7 +61,7 @@ La tabla~\ref{tab:comparativa} resume cómo se sitúa MIE frente a los modos de 
     \toprule
     & MIE-BX / MIE-MA & AES-CBC & AES-CTR & AES-GCM \\ \midrule
     Cualquier profundidad & Sí, por píxel & Sí, por bytes & Sí, por bytes & Sí, por bytes \\
-    Velocidad & Media (secuencial) & Muy alta (por hardware) & Muy alta, paralela & Muy alta, paralela \\
+    Velocidad & Media (secuencial) & Muy alta (hardware) & Muy alta, paralela & Muy alta, paralela \\
     Ruido impulsivo & Error disperso ($\approx$4 píxeles) & Bloque entero & Solo el byte dañado & Rechaza el mensaje \\
     Pérdida contigua & Error disperso, filtrable & Región perdida & Región perdida & Rechaza el mensaje \\
     Integridad & No & No & No & Sí \\
@@ -72,4 +72,4 @@ La tabla~\ref{tab:comparativa} resume cómo se sitúa MIE frente a los modos de 
   \label{tab:comparativa}
 \end{table}
 
-Frente a los otros esquemas de cifrado de imagen que compara el artículo, MIE-MA es el más rápido y las dos variantes son más robustas, y su inserción aleatoria resuelve el principal punto débil de muchos de ellos: el cifrado determinista. Frente a AES, su única ventaja real es la dispersión del error, que solo importa cuando no es posible retransmitir los datos dañados. En un sistema real, la opción más prudente seguiría siendo un cifrado estándar, con autenticación y con un mecanismo de retransmisión o de corrección de errores en la capa de transporte.
+Frente a los otros esquemas de cifrado de imagen que compara el artículo, MIE-MA es el más rápido, y las dos variantes son más robustas, más sencillas y su inserción aleatoria resuelve el principal punto débil de muchos de ellos: el cifrado determinista. Frente a AES, su única ventaja real es la dispersión del error, que solo importa cuando no es posible retransmitir los datos dañados. En un sistema real, la opción más prudente seguiría siendo un cifrado estándar, con autenticación y con un mecanismo de retransmisión o de corrección de errores en la capa de transporte.
