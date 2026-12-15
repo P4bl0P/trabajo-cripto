@@ -7,7 +7,7 @@ El artículo plantea que un esquema de cifrado para imagen médica debería cump
 Los autores clasifican los esquemas de cifrado de imágenes anteriores en dos familias~\cite{hua2018}:
 \begin{itemize}
   \item \textbf{Esquemas de longitud de bits fija.} Están diseñados para un formato concreto, casi siempre 8 bits por píxel. Sus operaciones (sustituciones con tablas de 256 entradas, aritmética módulo 256) no se pueden aplicar directamente a una TAC de 16 bits sin rediseñarlos o sin trocear cada píxel en varios bytes, lo que rompe la correspondencia entre píxel y unidad de cifrado.
-  \item \textbf{Esquemas de longitud variable.} Trabajan a nivel de bit (por ejemplo, permutaciones de planos de bits) y por tanto sirven para cualquier formato. El inconveniente es que su coste crece con el número de bits por píxel: cifrar una imagen de 16 bits cuesta el doble que una de 8 del mismo tamaño, y su estructura suele ser compleja.
+  \item \textbf{Esquemas de longitud variable.} Pueden cifrar a nivel de píxel y por tanto sirven para cualquier formato. El inconveniente, según los autores, es que su estructura suele ser complicada, lo que aumenta el tiempo de cálculo.
 \end{itemize}
 
 El objetivo es un esquema que opere sobre el píxel completo, sea cual sea su tamaño, de forma que el coste dependa solo del número de píxeles. Con un cifrado de bloque estándar como AES el problema es distinto: sirve para cualquier formato porque trata la imagen como una secuencia de bytes, pero los autores lo consideran lento. Esta comparación se revisa en la sección~\ref{sec:analisis}.

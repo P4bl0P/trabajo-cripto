@@ -1,6 +1,6 @@
 \section{Análisis crítico y comparativa}\label{sec:analisis}
 
-La reproducción confirma los resultados del artículo, pero al analizarlos con más detalle aparecen varias limitaciones, tanto del esquema como de la forma en que se evalúa.
+La reproducción confirma la mayoría de los resultados del artículo, pero al analizarlos con más detalle aparecen varias limitaciones, tanto del esquema como de la forma en que se evalúa.
 
 \subsection{El test diferencial mide el marco aleatorio, no la difusión}
 
@@ -18,19 +18,19 @@ Para medir solo la difusión, hemos repetido el test fijando el marco: los dos c
     MIE-BX, marco fijo & 49,90\% & 0,0008\% \\ \midrule
     Valores esperados & 99,9985\% & 33,3338\% \\ \bottomrule
   \end{tabular}
-  \caption{Test diferencial con el marco aleatorio fijo. Experimento propio.}
+  \caption{Test diferencial con el marco aleatorio fijo (una ejecución). Experimento propio.}
   \label{tab:marco_fijo}
 \end{table}
 
 \paragraph{MIE-BX es lineal.} Con el marco fijo, todas las operaciones de MIE-BX son lineales respecto al XOR: la permutación solo cambia de sitio los píxeles y la difusión~\eqref{eq:bx} solo combina valores con XOR. Por tanto, si dos imágenes difieren en $\Delta = P \oplus P'$, sus textos cifrados difieren en $L(\Delta)$, una función lineal de $\Delta$ que depende solo de la clave. Si $\Delta$ es el bit menos significativo de un píxel, al propagarse por la cadena de XOR la diferencia sigue siendo ese mismo bit menos significativo en cada píxel al que llega: \textbf{nunca alcanza los bits altos}. Eso explica exactamente los números: cambia el bit bajo de aproximadamente la mitad de los píxeles (NPCR $\approx 50\%$) y cada uno de ellos varía en una unidad sobre 65\,535 (UACI $\approx 0{,}5/65\,535 \approx 0{,}0008\%$).
 
-\paragraph{MIE-MA es mejor, pero no ideal.} Con la suma modular, la diferencia también se propaga de forma muy regular en la primera ronda. En el ejemplo de la sección~\ref{sec:esquema}, al sumar 1 a $T_1$ todos los píxeles cifrados aumentaban exactamente en 1, porque $C_k - C'_k = C_{k-1} - C'_{k-1}$. Tras la permutación, la segunda ronda acumula estas diferencias y ya no son constantes, pero siguen muy correlacionadas entre sí en lugar de comportarse como valores independientes y uniformes. Por eso el NPCR llega al 100\% y el UACI se queda en torno al 20\%, lejos del 33\% esperado.
+\paragraph{MIE-MA es mejor, pero no ideal.} Con la suma modular, la diferencia también se propaga de forma muy regular en la primera ronda. En el ejemplo de la sección~\ref{sec:esquema}, al sumar 1 a $T_1$ todos los píxeles cifrados aumentaban exactamente en 1, porque $C_k - C'_k = C_{k-1} - C'_{k-1}$. Tras la permutación, la segunda ronda acumula estas diferencias y ya no son constantes, pero siguen muy correlacionadas entre sí en lugar de comportarse como valores independientes y uniformes. Por eso el NPCR llega al 100\% y el UACI se queda en torno al 20\% en esta ejecución, lejos del 33\% esperado; el valor concreto depende del marco y del píxel modificado.
 
 \paragraph{Consecuencia.} La resistencia del esquema a ataques diferenciales y de texto claro elegido depende por completo del marco aleatorio, no de la difusión. Si el marco se genera con un generador predecible, o si un atacante consigue que se repita (por ejemplo, con una implementación defectuosa que reutilice la semilla), MIE-BX se convierte en un cifrado lineal y MIE-MA en uno con difusión débil. El artículo no lo menciona y no especifica cómo deben generarse los valores aleatorios. En nuestra implementación (sección~\ref{sec:implementacion}) se usa el generador de NumPy, que no es criptográficamente seguro.
 
 \subsection{La ventaja de velocidad no se sostiene}
 
-El artículo compara MIE con AES implementado en MATLAB, que tarda 6,8\,s en cifrar una imagen de $256\times256$ píxeles de 16 bits~\cite{hua2018}. Es una implementación muy lenta: la biblioteca OpenSSL, que usa las instrucciones AES-NI de los procesadores actuales, cifra esa misma imagen en modo CBC en unos 0,27\,ms (tabla~\ref{tab:tiempos}). Nuestro MIE en Python tarda unos 60\,ms y el MIE en MATLAB del artículo, unos 25\,ms. Aunque una implementación optimizada de MIE en C sería mucho más rápida que la nuestra, la difusión es intrínsecamente secuencial (cada píxel depende del anterior) y no puede competir con un cifrado de bloque implementado en hardware.
+El artículo compara MIE con AES implementado en MATLAB, que tarda 6,8\,s en cifrar una imagen de $256\times256$ píxeles de 16 bits~\cite{hua2018}. Es una implementación muy lenta: la biblioteca OpenSSL, que usa las instrucciones AES de los procesadores actuales, cifra esa misma imagen en modo CBC en unos 0,27\,ms (tabla~\ref{tab:tiempos}). Nuestro MIE en Python tarda unos 60\,ms y el MIE en MATLAB del artículo, unos 25\,ms. Aunque una implementación optimizada de MIE en C sería mucho más rápida que la nuestra, la difusión es intrínsecamente secuencial (cada píxel depende del anterior) y no puede competir con un cifrado de bloque implementado en hardware.
 
 El argumento de que el coste de MIE no depende de la profundidad de bits es correcto, pero el de AES tampoco depende de ella en el sentido que importa: AES cifra bytes, y una imagen de 16 bits tiene el doble de bytes que una de 8. El coste por byte de AES es constante.
 
@@ -52,7 +52,7 @@ La contrapartida es más grave: \textbf{el esquema no ofrece integridad ni auten
 
 \subsection{Comparativa con otras soluciones}
 
-La tabla~\ref{tab:comparativa} resume cómo se sitúa MIE frente a los modos de AES más relevantes y frente a los esquemas caóticos anteriores.
+La tabla~\ref{tab:comparativa} resume cómo se sitúa MIE frente a los modos de AES más relevantes y, en el texto, frente a otros esquemas de cifrado de imagen.
 
 \begin{table}[htbp]
   \centering
@@ -61,7 +61,7 @@ La tabla~\ref{tab:comparativa} resume cómo se sitúa MIE frente a los modos de 
     \toprule
     & MIE-BX / MIE-MA & AES-CBC & AES-CTR & AES-GCM \\ \midrule
     Cualquier profundidad & Sí, por píxel & Sí, por bytes & Sí, por bytes & Sí, por bytes \\
-    Velocidad & Media (secuencial) & Muy alta (AES-NI) & Muy alta, paralela & Muy alta, paralela \\
+    Velocidad & Media (secuencial) & Muy alta (por hardware) & Muy alta, paralela & Muy alta, paralela \\
     Ruido impulsivo & Error disperso ($\approx$4 píxeles) & Bloque entero & Solo el byte dañado & Rechaza el mensaje \\
     Pérdida contigua & Error disperso, filtrable & Región perdida & Región perdida & Rechaza el mensaje \\
     Integridad & No & No & No & Sí \\
@@ -72,4 +72,4 @@ La tabla~\ref{tab:comparativa} resume cómo se sitúa MIE frente a los modos de 
   \label{tab:comparativa}
 \end{table}
 
-Frente a los esquemas caóticos que compara el artículo, MIE es más sencillo, más rápido y más robusto, y su inserción aleatoria resuelve el principal punto débil de muchos de ellos: el cifrado determinista. Frente a AES, su única ventaja real es la dispersión del error, que solo importa cuando no es posible retransmitir los datos dañados. En un sistema real, la opción más prudente seguiría siendo un cifrado estándar, con autenticación y con un mecanismo de retransmisión o de corrección de errores en la capa de transporte.
+Frente a los otros esquemas de cifrado de imagen que compara el artículo, MIE-MA es el más rápido y las dos variantes son más robustas, y su inserción aleatoria resuelve el principal punto débil de muchos de ellos: el cifrado determinista. Frente a AES, su única ventaja real es la dispersión del error, que solo importa cuando no es posible retransmitir los datos dañados. En un sistema real, la opción más prudente seguiría siendo un cifrado estándar, con autenticación y con un mecanismo de retransmisión o de corrección de errores en la capa de transporte.
