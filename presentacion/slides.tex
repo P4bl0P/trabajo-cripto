@@ -43,7 +43,7 @@
     \item El problema
     \item El esquema MIE-BX / MIE-MA
     \item Demostración en directo
-    \item Resultados
+    \item Resultados y comparativa
     \item Análisis crítico
     \item Conclusiones y problemas abiertos
   \end{enumerate}
@@ -82,11 +82,11 @@
   \small
   \textbf{1. Eficiencia con cualquier profundidad de bits}
   \begin{itemize}
-    \item Los esquemas de \emph{longitud fija} solo cifran 8 bits por píxel; los de \emph{longitud variable} trabajan bit a bit y se ralentizan con más bits.
+    \item Los esquemas de \emph{longitud fija} no se adaptan a otros formatos; los de \emph{longitud variable} sí, pero su estructura es compleja y son lentos.
   \end{itemize}
   \textbf{2. Robustez ante ruido y pérdida de datos}
   \begin{itemize}
-    \item Si el texto cifrado se daña, la región afectada se pierde \alert{por completo} al descifrar, y en diagnóstico eso es crítico.
+    \item Con AES-CBC o CFB, si el texto cifrado se daña, la región afectada se pierde \alert{por completo} al descifrar, y en diagnóstico eso es crítico.
   \end{itemize}
   \centering
   \includegraphics[width=0.52\textwidth,trim=0 15 432 0,clip]{aes_vs_mie_perdida.pdf}\\
@@ -139,9 +139,9 @@
   \end{tikzpicture}\\[2pt]
   \small
   $X_0^i = d_i\,(x_0 + R_i) \bmod 1, \qquad r^i = d_i\,(r + R_i) \bmod 4, \qquad i\in\{1,2\}$\\[4pt]
-  \textbf{LSS:}\; $X_{n+1} = \Big( r X_n (1-X_n) + \tfrac{(4-r)\sin(\pi X_n)}{4} \Big) \bmod 1$\\[2pt]
+  \textbf{LSS} (Zhou \emph{et al.}, 2014):\; $X_{n+1} = \Big( r X_n (1-X_n) + \tfrac{(4-r)\sin(\pi X_n)}{4} \Big) \bmod 1$\\[2pt]
   \raggedright
-  Es caótico en todo $r\in[0,4]$. En cada ronda, $(X_0^i, r^i)$ genera la matriz \alert{$\mathbf{S}$} del scrambling y la \alert{$\mathbf{Q}$} de la difusión. Espacio de claves: $2^{256}$.
+  Es caótico en todo $r\in[0,4]$. En cada ronda, $(X_0^i, r^i)$ genera la matriz \alert{$\mathbf{S}$} del scrambling y la \alert{$\mathbf{Q}$} de la difusión. Espacio de claves según el paper: $2^{256}$.
   \vspace{4pt}
   \begin{columns}[c]
     \begin{column}{0.34\textwidth}
@@ -296,10 +296,10 @@
     Entropía del texto cifrado (máx. 8) & 7,9994 & 7,9883 \\
     NBCR, cambio de 1 bit de clave & $\approx$ 50\,\% & 49,2--50,6\,\% \\
     NBCR, misma $\mathbf{P}$ y misma $\mathbf{K}$ & $\approx$ 50\,\% & 49,96\,\% \\
-    NPCR (ideal 99,998\,\%) & 99,998\,\% & 100\,\% \\
+    NPCR (Wu \emph{et al.}, 2011; ideal 99,998\,\%) & 99,998\,\% & 100\,\% \\
     UACI (ideal 33,33\,\%) & 33,33\,\% & 33,48\,\% \\ \bottomrule
   \end{tabular}\\[3pt]
-  \scriptsize Paper: 20 TAC DICOM de $512\times512$. Nuestro caso: \texttt{CT\_small.dcm}, de $128\times128$.
+  \scriptsize Nuestro caso: TAC de $128\times128$; la gráfica y la fila de la clave, RM de $64\times64$.\\ Paper: 20 TAC de $512\times512$, salvo la entropía y la clave, medidas sobre una imagen.
 \end{frame}
 
 \begin{frame}{Robustez: PSNR (dB) tras dañar el texto cifrado}
@@ -311,8 +311,9 @@
         \toprule
         \% & 0,01 & 0,1 & 1 & 5 \\ \midrule
         MIE-MA  & 37,9 & \alert{30,1} & \alert{19,1} & \alert{12,2} \\
-        MIE-BX  & \alert{44,6} & 26,7 & 18,2 & 12,1 \\
+        MIE-BX  & 44,6 & 26,7 & 18,2 & 12,1 \\
         AES-CBC & 37,1 & 22,3 & 16,1 & 9,3 \\
+        AES-CFB & \alert{$\infty$} & 24,7 & 15,7 & 9,2 \\
         AES-ECB & 34,4 & 28,0 & 16,4 & 9,7 \\ \bottomrule
       \end{tabular}
     \end{column}
@@ -324,14 +325,40 @@
         MIE-MA  & 39,3 & 31,9 & \alert{21,9} & 15,0 \\
         MIE-BX  & \alert{39,9} & \alert{32,6} & \alert{21,9} & 15,0 \\
         AES-CBC & 33,9 & 24,8 & 16,2 & 14,5 \\
+        AES-CFB & 33,0 & 25,0 & 16,2 & 14,3 \\
         AES-ECB & 34,7 & 26,0 & 16,8 & \alert{17,1} \\ \bottomrule
       \end{tabular}
     \end{column}
   \end{columns}
-  \vspace{6pt}
+  \vspace{3pt}
+  Una ejecución por celda: al 0,01\,\% el ruido daña solo 1 o 2 píxeles ($\infty$: ninguno). En pérdida de datos, el paper da ventaja a \alert{AES} desde el 0,05\,\%; aquí gana MIE porque borramos por columnas y AES cifra por filas.\\[3pt]
   \centering
-  \includegraphics[width=0.92\textwidth,trim=0 15 0 0,clip]{aes_vs_mie_perdida.pdf}\\
+  \includegraphics[width=0.78\textwidth,trim=0 15 0 0,clip]{aes_vs_mie_perdida.pdf}\\
   Con un 2\,\% de pérdida en el centro, el PSNR es parecido, pero AES pierde la región entera y MIE reparte el daño en \alert{píxeles sueltos}: un filtro de mediana $3\times3$ lo limpia.
+\end{frame}
+
+\begin{frame}{Comparativa con otros esquemas (datos del paper)}
+  \centering\footnotesize
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    & Cifrar $512\times512\times16$ & PSNR, ruido 1\,\% & PSNR, pérdida 1\,\% \\ \midrule
+    MIE-MA  & \alert{0,105\,s} & \alert{21,2} & 24,0 \\
+    MIE-BX  & 0,469\,s & \alert{21,2} & 23,9 \\ \midrule
+    TMW     & 0,443\,s & 9,4 & 20,8 \\
+    HZPC    & 0,497\,s & 15,3 & 20,3 \\
+    DPR     & 0,966\,s & --- & --- \\
+    BW      & 1,382\,s & 8,9 & 8,9 \\
+    WZNS    & 1,794\,s & 7,4 & 10,1 \\
+    ZHPC    & 2,723\,s & 17,6 & 17,6 \\ \midrule
+    AES-CBC & 27,215\,s & 14,9 & \alert{25,2} \\ \bottomrule
+  \end{tabular}\\[2pt]
+  \scriptsize Tablas 5, 7 y 8 del paper, en MATLAB. PSNR en dB. DPR no aparece en las tablas de robustez.
+  \vspace{4pt}
+  \small
+  \begin{itemize}
+    \item MIE-MA es el \alert{más rápido}: unas 4 veces más que el siguiente esquema ajeno (TMW).
+    \item Con ruido, MIE es el más robusto. Con pérdida de datos supera a los demás esquemas de imagen, pero \alert{no a AES}.
+  \end{itemize}
 \end{frame}
 
 % =========================================================================
@@ -340,7 +367,7 @@
 \begin{frame}{Crítica 1: el test diferencial depende del marco aleatorio}
   \small
   \begin{itemize}
-    \item El paper obtiene NPCR y UACI ideales, pero cada cifrado lleva un \alert{marco aleatorio nuevo}: dos textos cifrados de la misma imagen ya difieren por completo.
+    \item El paper obtiene NPCR y UACI ideales, pero con el \alert{marco aleatorio nuevo} dos cifrados de la misma imagen ya difieren por completo.
     \item Para medir \alert{solo la difusión}, fijamos el marco (misma semilla) y cambiamos 1 bit de $\mathbf{P}$:
   \end{itemize}
   \centering
@@ -350,18 +377,21 @@
     MIE-MA & 100\,\% & \alert{19,7\,\%} \\
     MIE-BX & \alert{49,9\,\%} & \alert{0,0008\,\%} \\ \midrule
     Ideal  & 99,998\,\% & 33,33\,\% \\ \bottomrule
-  \end{tabular}
+  \end{tabular}\\[2pt]
+  \scriptsize Una ejecución. El UACI de MIE-MA depende del marco y del píxel modificado.
+  \small
   \begin{itemize}
     \item La difusión XOR es \alert{lineal}: la diferencia de 1 bit se propaga como ese mismo bit y nunca llega a los bits altos.
-    \item Los valores ideales del paper se deben al marco aleatorio, no a la difusión, y ese marco es la única defensa frente a ataques diferenciales y de texto claro elegido.
+    \item Los valores ideales del paper se deben al marco aleatorio, no a la difusión, y ese marco es la defensa principal frente a ataques diferenciales y de texto claro elegido.
   \end{itemize}
 \end{frame}
 
 \begin{frame}{Crítica 2: otras limitaciones}
   \begin{enumerate}
-    \item \textbf{Velocidad}: el paper compara con AES en MATLAB (6,8\,s para $256\times256\times16$). Con AES-NI (OpenSSL), AES-CBC cifra esa imagen en \alert{$\approx$ 0,3 ms}, frente a $\approx$ 60 ms de nuestro MIE en Python.
+    \item \textbf{Velocidad}: el paper compara con AES en MATLAB (6,8\,s para $256\times256\times16$). Con OpenSSL, que usa AES por hardware, AES-CBC la cifra en \alert{$\approx$ 0,3 ms}, frente a $\approx$ 60 ms de nuestro MIE en Python (comparación orientativa: C frente a Python).
     \item \textbf{Robustez frente a avalancha al descifrar}: no propagar errores al descifrar es justo lo que hace un cifrado en flujo o en CTR.
     \item \textbf{Sin integridad ni autenticación}: un atacante puede modificar el texto cifrado sin que se detecte.
+    \item \textbf{Claves equivalentes}: sumar $\delta$ a $x_0$ y $r$ y restarlo a $R_1$ y $R_2$ da las mismas rondas. Hay \alert{menos de $2^{206}$} claves distintas, no $2^{256}$.
     \item \textbf{Otros}: el texto cifrado ocupa $(H+2)\times(W+2)$ píxeles; LSS trabaja en coma flotante; y ya se han criptoanalizado difusiones de este tipo (Zhang \emph{et al.}, 2018).
   \end{enumerate}
 \end{frame}
@@ -373,10 +403,11 @@
   \footnotesize
   \begin{block}{Conclusiones}
     \begin{itemize}
-      \item El esquema es sencillo, cifra a nivel de píxel con \alert{cualquier profundidad de bits} y descifra sin pérdida.
-      \item Hemos \alert{reproducido} sus resultados de aleatoriedad, sensibilidad de clave y robustez.
-      \item La robustez frente a ruido y pérdida es real y útil en la práctica clínica.
-      \item Parte de la seguridad «demostrada» se apoya en el marco aleatorio y no en la difusión.
+      \item El esquema es sencillo, admite \alert{cualquier profundidad de bits} y descifra sin pérdida.
+      \item Hemos \alert{reproducido} la aleatoriedad, la sensibilidad de clave y la robustez al ruido.
+      \item Es el más rápido de los comparados en el paper, pero no gana a AES por hardware.
+      \item Ante pérdida de datos no mejora el PSNR de AES (Tabla 8), pero dispersa el error.
+      \item Parte de su seguridad se apoya en el marco aleatorio y no en la difusión.
     \end{itemize}
   \end{block}
   \begin{block}{Problemas abiertos}
@@ -384,7 +415,7 @@
       \item Análisis de seguridad formal, más allá de los tests estadísticos.
       \item Añadir integridad (MAC o firma) sin perder la robustez.
       \item Reproducibilidad de LSS en coma flotante entre plataformas.
-      \item Extensión a vídeo médico y a volúmenes 3D (la propuesta de los autores).
+      \item Extensión a vídeo médico (propuesta por los autores) y a volúmenes 3D.
     \end{itemize}
   \end{block}
 \end{frame}
